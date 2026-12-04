@@ -1,0 +1,23 @@
+# --- 비밀/로컬 설정 ---
+.env
+config.json
+notes.md
+logs/
+
+# --- 파이썬 ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# --- 빌드 산출물 ---
+build/
+dist/
+*.spec
+
+# --- 기타 ---
+.DS_Store
+Thumbs.db
+assets/screenshots/_tmp.png

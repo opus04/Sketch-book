@@ -1,0 +1,166 @@
+"""문서용 스크린샷 생성 (헤드리스 렌더링).
+
+    python tools/make_screenshots.py
+
+`assets/screenshots/` 에 패널·플로팅 아이콘·설정 창 이미지를 만든다.
+실제 윈도우 없이도(QT_QPA_PLATFORM=offscreen) 같은 UI 를 그대로 렌더링한다.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.environ.setdefault("SKETCHBOOK_HOME", tempfile.mkdtemp(prefix="sk-"))
+os.environ.setdefault("SKETCHBOOK_ASSETS", str(ROOT / "assets"))
+
+from PySide6.QtGui import QPixmap  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from PIL import Image, ImageDraw  # noqa: E402
+
+from sketchbook.actions import ActionRouter  # noqa: E402
+from sketchbook.config import Config  # noqa: E402
+from sketchbook.crosscheck import AnalysisResult  # noqa: E402
+from sketchbook.prompts import ReviewVerdict  # noqa: E402
+from sketchbook.ui.panel import AnalysisPanel  # noqa: E402
+from sketchbook.ui.settings_dialog import SettingsDialog  # noqa: E402
+from sketchbook.ui.floating_icon import FloatingIcon  # noqa: E402
+from sketchbook.theme import base_qss  # noqa: E402
+
+OUT = ROOT / "assets" / "screenshots"
+
+
+def fake_game_screen(width: int = 640, height: int = 360):
+    """말풍선 썸네일용 가짜 게임 화면."""
+    img = Image.new("RGB", (width, height), (24, 26, 34))
+    d = ImageDraw.Draw(img)
+    for i in range(height):
+        d.line([(0, i), (width, i)], fill=(24 + i // 8, 26 + i // 10, 36 + i // 7))
+    d.rectangle([0, height - 70, width, height], fill=(18, 20, 27))
+    d.rectangle([24, 24, 210, 66], fill=(38, 42, 56))
+    d.text((36, 38), "12 : 9   ROUND 3", fill=(232, 220, 200))
+    d.ellipse([width // 2 - 90, height // 2 - 90, width // 2 + 90, height // 2 + 90], outline=(90, 96, 120), width=2)
+    for i, x in enumerate([70, 130, 190, 250, 310]):
+        d.rectangle([x, height - 52, x + 44, height - 16], fill=(46, 52, 68))
+        d.text((x + 8, height - 40), f"P{i + 1}", fill=(200, 206, 226))
+    return img
+
+
+def pil_to_pixmap(img: Image.Image) -> QPixmap:
+    from io import BytesIO
+
+    buf = BytesIO()
+    img.save(buf, "PNG")
+    pm = QPixmap()
+    pm.loadFromData(buf.getvalue(), "PNG")
+    return pm
+
+
+def sample_result() -> AnalysisResult:
+    return AnalysisResult(
+        mode="game",
+        question="이 상황에서 뭐 해야 해?",
+        final=(
+            "지금은 킬 차 3으로 앞서지만 힐이 없어서 한 번 물리면 판이 뒤집힐 수 있어.\n"
+            "- **먼저 물러나기**: 맵 오른쪽 벽 뒤로 붙어서 힐 팩 하나 챙겨.\n"
+            "- **궁은 아껴 두기**: 상대 오멘이 들어올 때 쓰면 이득이 커.\n"
+            "- **시야 확보**: 아군 정찰이 12시 방향을 보고 있어. 혼자 먼저 들어가지 마.\n"
+            "다음에 볼 것: 라운드 종료 30초 전, 상대 궁 남았는지 확인."
+        ),
+        draft="1차 분석 초안",
+        verdicts=[
+            ReviewVerdict("GPT", "결정", "AGREE", 92, "수치 일치", ""),
+            ReviewVerdict("Claude", "결정", "PARTIAL", 78, "힐 팩 위치 보완", ""),
+        ],
+        confidence=88,
+        engines=["Gemini", "GPT", "Claude"],
+        cross_verified=True,
+        elapsed=3.4,
+        screen_meta="1560x878",
+    )
+
+
+def flatten(pixmap: QPixmap, top: str = "#F2EEE7", bottom: str = "#E9E3D8", margin: int = 18) -> Image.Image:
+    """투명 창을 책상 느낌 배경 위에 평평하게 얹는다(미리보기용)."""
+    from PySide6.QtGui import QImage
+
+    width = pixmap.width() + margin * 2
+    height = pixmap.height() + margin * 2
+    base = Image.new("RGBA", (width, height))
+    d = ImageDraw.Draw(base)
+    c1 = tuple(int(top[i : i + 2], 16) for i in (1, 3, 5))
+    c2 = tuple(int(bottom[i : i + 2], 16) for i in (1, 3, 5))
+    for y in range(height):
+        t = y / max(1, height - 1)
+        d.line([(0, y), (width, y)], fill=tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3)) + (255,))
+    image = pixmap.toImage().convertToFormat(QImage.Format.Format_ARGB32)
+    layer = Image.frombytes("RGBA", (image.width(), image.height()), bytes(image.constBits()), "raw", "BGRA")
+    base.alpha_composite(layer, (margin, margin))
+    return base
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    app = QApplication([])
+    app.setStyle("Fusion")
+    app.setStyleSheet(base_qss())
+
+    cfg = Config(base_dir=Path(os.environ["SKETCHBOOK_HOME"]))
+    cfg.prefs.update({"opacity": 1.0, "mode": "game"})
+    router = ActionRouter(notes_file=Path(os.environ["SKETCHBOOK_HOME"]) / "notes.md")
+
+    panel = AnalysisPanel(cfg, router.specs())
+    panel.move(0, 0)
+    panel.show()
+    panel.set_status("Gemini 무료 · GPT · Claude · 교차 검증 켜짐")
+    panel.set_hotkey_hint("Ctrl+Shift+A")
+    panel.chat.add_system("Sketchbook 1.0.0")
+    panel.add_user("이 상황에서 뭐 해야 해?", pil_to_pixmap(fake_game_screen()))
+    panel.add_result(sample_result())
+    panel.chat._backdrop.scene.t = 3.2  # noqa: SLF001 - 스크린샷용 고정 프레임
+    panel.chat._backdrop.intensity = 1.0  # noqa: SLF001
+    panel.chat._busy = True  # noqa: SLF001
+    panel.chat._backdrop.update()
+    panel.repaint()
+    app.processEvents()
+    flatten(panel.grab()).save(str(OUT / "panel.png"))
+    print("wrote", OUT / "panel.png")
+
+    # 작업 중 화면(타이핑 말풍선 + 공장 배경)
+    panel2 = AnalysisPanel(cfg, router.specs())
+    panel2.set_status("Gemini 무료 · 자체 검증")
+    panel2.set_hotkey_hint("Ctrl+Shift+A")
+    panel2.add_user("이 오류 왜 나는 거야?", pil_to_pixmap(fake_game_screen()))
+    panel2.start_typing("Gemini가 화면을 읽는 중")
+    panel2.set_busy(True)
+    panel2.chat._backdrop.scene.t = 6.4  # noqa: SLF001
+    panel2.chat._backdrop.intensity = 1.0  # noqa: SLF001
+    panel2.chat._backdrop.update()
+    panel2.repaint()
+    app.processEvents()
+    flatten(panel2.grab()).save(str(OUT / "panel_working.png"))
+    print("wrote", OUT / "panel_working.png")
+
+    # 플로팅 아이콘
+    icon = FloatingIcon(cfg)
+    icon.show()
+    app.processEvents()
+    flatten(icon.grab(), margin=10).save(str(OUT / "floating_icon.png"))
+    print("wrote", OUT / "floating_icon.png")
+
+    # 설정 창
+    dialog = SettingsDialog(cfg)
+    dialog.show()
+    app.processEvents()
+    flatten(dialog.grab(), margin=10).save(str(OUT / "settings.png"))
+    print("wrote", OUT / "settings.png")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
