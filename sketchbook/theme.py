@@ -130,6 +130,7 @@ def base_qss() -> str:
     QPushButton#Chip {{
         background: {CHIP_BG};
         color: {ACCENT_DARK};
+        border: 1px solid #EFE3D2;
         border-radius: 10px;
         padding: 4px 10px;
         font-size: 11px;
