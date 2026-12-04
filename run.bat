@@ -115,7 +115,7 @@ echo.
 start "" "%VENV_PYW%" -m sketchbook
 
 rem 창이 닫히기 전에 앱이 살아 있는지 한 번만 확인한다
-ping -n 4 127.0.0.1 >nul 2>nul
+ping -n 3 127.0.0.1 >nul 2>nul
 tasklist /fi "imagename eq pythonw.exe" 2>nul | find /i "pythonw.exe" >nul
 if errorlevel 1 (
   echo   [X] 앱이 바로 종료되었습니다. 아래 기록을 확인해 주세요.
