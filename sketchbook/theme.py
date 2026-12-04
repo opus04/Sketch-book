@@ -1,32 +1,60 @@
 """Sketchbook 색·글꼴·스타일.
 
-피클 채팅처럼 따뜻한 크림/베이지 톤 + 흰/베이지 말풍선 카드 + 진한 차콜 글자.
+앱 아이콘(`assets/app_icon.png`)의 **검푸른(딥 네이비 / 미드나잇 블루)** 색감에 맞춘다.
+밤하늘 같은 남색 바탕 위에 아이스화이트 글자, 시안·블루 네온 포인트, 은은한 보라.
+말풍선·설정 창·칩·배지까지 한 가지 팔레트로 통일한다.
 """
 
 from __future__ import annotations
 
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QLinearGradient, QPainter
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QRectF, QPointF, Qt
 
-# --- 색 ---------------------------------------------------------------------
-CREAM_TOP = "#FAF6F0"
-CREAM_BOTTOM = "#F3ECE1"
-BUBBLE_AI = "#FFFFFF"
-BUBBLE_USER = "#EFE6D8"
-BUBBLE_ERROR = "#FDF1EC"
-INK = "#2B2623"
-INK_SOFT = "#6A5F55"
-INK_MUTED = "#9C9083"
-BORDER = "#EADFD0"
-BORDER_SOFT = "#F0E7DA"
-ACCENT = "#C6A87C"
-ACCENT_DARK = "#A5824F"
-ACCENT_SOFT = "#F5EBDC"
-CHIP_BG = "#F6EEE2"
-ROBOT_BLUE = "#6C93F5"
-ROBOT_BLUE_DIM = "#A9C0FA"
-ERROR_ACCENT = "#C2704F"
-SHADOW = (128, 105, 80)
+# --- 바탕(검푸른 남색) ---------------------------------------------------------
+BG_TOP = "#0B1021"
+BG_BOTTOM = "#121A33"
+BG_DEEP = "#070B17"
+SURFACE = "#101A33"
+SURFACE_ALT = "#0E1730"
+
+# --- 말풍선 -------------------------------------------------------------------
+BUBBLE_AI = "#16203E"
+BUBBLE_USER = "#1E2C54"
+BUBBLE_ERROR = "#2A1A2B"
+
+# --- 글자 ---------------------------------------------------------------------
+INK = "#EEF4FF"
+INK_SOFT = "#B9C6E4"
+INK_MUTED = "#7E8DB0"
+INK_DIM = "#5C6C92"
+
+# --- 선 -----------------------------------------------------------------------
+BORDER = "#26345A"
+BORDER_SOFT = "#1E2A49"
+BORDER_GLOW = "#3C6BE0"
+
+# --- 포인트(시안·블루 네온) ----------------------------------------------------
+ACCENT = "#5CE1FF"
+ACCENT_DARK = "#8FB4FF"
+ACCENT_SOFT = "#16233F"
+ACCENT_GLOW = "#3BA9FF"
+ACCENT_VIOLET = "#A98BFF"
+ACCENT_WARM = "#FFC978"
+
+CHIP_BG = "#17223F"
+CHIP_BORDER = "#2B3C66"
+
+ROBOT_BLUE = "#5CE1FF"
+ROBOT_BLUE_DIM = "#8FB4FF"
+ROBOT_VIOLET = "#A98BFF"
+ERROR_ACCENT = "#FF8A9B"
+OK_ACCENT = "#7BE0A6"
+
+SHADOW = (2, 5, 16)
+
+# --- 예전 이름(호환) -----------------------------------------------------------
+CREAM_TOP = BG_TOP
+CREAM_BOTTOM = BG_BOTTOM
 
 RADIUS_PANEL = 24
 RADIUS_BUBBLE = 16
@@ -55,11 +83,17 @@ def app_font(size: int = 12, weight: QFont.Weight = QFont.Weight.Normal) -> QFon
     return font
 
 
-def cream_gradient(rect: QRectF) -> QLinearGradient:
-    gradient = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-    gradient.setColorAt(0.0, color(CREAM_TOP))
-    gradient.setColorAt(1.0, color(CREAM_BOTTOM))
+def panel_gradient(rect: QRectF) -> QLinearGradient:
+    """패널 바탕: 위는 짙은 남색, 아래로 갈수록 살짝 푸른 미드나잇."""
+    gradient = QLinearGradient(QPointF(rect.topLeft()), QPointF(rect.bottomLeft()))
+    gradient.setColorAt(0.0, color(BG_TOP))
+    gradient.setColorAt(0.55, QColor("#101830"))
+    gradient.setColorAt(1.0, color(BG_BOTTOM))
     return gradient
+
+
+# 예전 코드 호환
+cream_gradient = panel_gradient
 
 
 def soft_shadow(painter: QPainter, rect: QRectF, radius: float, spread: int = 16, alpha: int = 26) -> None:
@@ -98,66 +132,69 @@ def base_qss() -> str:
     }}
     QPushButton:hover {{ background: {ACCENT_SOFT}; color: {INK}; }}
     QPushButton#Ghost {{ color: {INK_MUTED}; font-size: 15px; padding: 2px 7px; border-radius: 9px; }}
-    QPushButton#Ghost:hover {{ background: {CHIP_BG}; color: {INK}; }}
+    QPushButton#Ghost:hover {{ background: {CHIP_BG}; color: {ACCENT}; }}
 
     QPushButton#ModePill {{
-        background: transparent;
+        background: #141F38;
         color: {INK_SOFT};
         border: 1px solid {BORDER};
         border-radius: 14px;
         padding: 6px 14px;
         font-size: 12px;
     }}
-    QPushButton#ModePill:hover {{ background: #FFFDFA; }}
+    QPushButton#ModePill:hover {{ background: {ACCENT_SOFT}; border: 1px solid {BORDER_GLOW}; color: {INK}; }}
     QPushButton#ModePill:checked {{
-        background: {ACCENT_SOFT};
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #12294A, stop:1 #1B2C5E);
         border: 1px solid {ACCENT};
-        color: {ACCENT_DARK};
+        color: {ACCENT};
         font-weight: 700;
     }}
 
     QPushButton#Primary {{
-        background: {ACCENT};
-        color: #FFFFFF;
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {ACCENT}, stop:1 {ACCENT_DARK});
+        color: #04101F;
         border-radius: 15px;
         padding: 9px 16px;
         font-size: 12px;
         font-weight: 700;
     }}
-    QPushButton#Primary:hover {{ background: {ACCENT_DARK}; }}
-    QPushButton#Primary:disabled {{ background: #DCCCB4; color: #FFF9F1; }}
+    QPushButton#Primary:hover {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #8CEEFF, stop:1 #B9CDFF);
+    }}
+    QPushButton#Primary:disabled {{ background: #24314F; color: {INK_DIM}; }}
 
     QPushButton#Chip {{
         background: {CHIP_BG};
         color: {ACCENT_DARK};
-        border: 1px solid #EFE3D2;
+        border: 1px solid {CHIP_BORDER};
         border-radius: 10px;
         padding: 4px 10px;
         font-size: 11px;
     }}
-    QPushButton#Chip:hover {{ background: {ACCENT_SOFT}; }}
+    QPushButton#Chip:hover {{ background: {ACCENT_SOFT}; border: 1px solid {ACCENT}; color: {ACCENT}; }}
 
     QLineEdit {{
-        background: #FFFFFF;
+        background: {SURFACE_ALT};
         border: 1px solid {BORDER};
         border-radius: 16px;
         padding: 9px 14px;
         font-size: 12px;
         color: {INK};
-        selection-background-color: {ACCENT_SOFT};
+        placeholder-text-color: {INK_DIM};
+        selection-background-color: #24406E;
         selection-color: {INK};
     }}
-    QLineEdit:focus {{ border: 1px solid {ACCENT}; }}
+    QLineEdit:focus {{ border: 1px solid {ACCENT}; background: #0F1B38; }}
 
     QScrollArea {{ background: transparent; border: none; }}
     QScrollBar:vertical {{ background: transparent; width: 6px; margin: 2px; }}
-    QScrollBar::handle:vertical {{ background: #DFD2BE; border-radius: 3px; min-height: 24px; }}
-    QScrollBar::handle:vertical:hover {{ background: #CDBB9F; }}
+    QScrollBar::handle:vertical {{ background: #2C3C63; border-radius: 3px; min-height: 24px; }}
+    QScrollBar::handle:vertical:hover {{ background: #3E5488; }}
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
     QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
 
     QMenu {{
-        background: #FFFDFA;
+        background: {SURFACE};
         border: 1px solid {BORDER};
         border-radius: 12px;
         padding: 6px;
@@ -165,11 +202,11 @@ def base_qss() -> str:
         color: {INK};
     }}
     QMenu::item {{ padding: 6px 18px; border-radius: 8px; }}
-    QMenu::item:selected {{ background: {ACCENT_SOFT}; }}
+    QMenu::item:selected {{ background: {ACCENT_SOFT}; color: {ACCENT}; }}
     QMenu::separator {{ height: 1px; background: {BORDER_SOFT}; margin: 4px 8px; }}
 
     QToolTip {{
-        background: #FFFDFA;
+        background: {BUBBLE_AI};
         color: {INK};
         border: 1px solid {BORDER};
         padding: 5px 8px;
@@ -182,8 +219,8 @@ def dialog_qss() -> str:
     return (
         base_qss()
         + f"""
-    QDialog {{ background: {CREAM_TOP}; }}
-    QTabWidget::pane {{ border: 1px solid {BORDER}; border-radius: 14px; background: #FFFFFF; }}
+    QDialog {{ background: {BG_TOP}; }}
+    QTabWidget::pane {{ border: 1px solid {BORDER}; border-radius: 14px; background: {SURFACE}; }}
     QTabBar::tab {{
         background: transparent;
         color: {INK_SOFT};
@@ -192,13 +229,13 @@ def dialog_qss() -> str:
         border-radius: 10px;
         font-size: 12px;
     }}
-    QTabBar::tab:selected {{ background: {ACCENT_SOFT}; color: {ACCENT_DARK}; font-weight: 700; }}
+    QTabBar::tab:selected {{ background: {ACCENT_SOFT}; color: {ACCENT}; font-weight: 700; }}
     QGroupBox {{
         border: 1px solid {BORDER};
         border-radius: 14px;
         margin-top: 14px;
         padding: 12px;
-        background: #FFFDFA;
+        background: #111B36;
         font-size: 12px;
     }}
     QGroupBox::title {{
@@ -209,24 +246,32 @@ def dialog_qss() -> str:
         font-weight: 700;
     }}
     QComboBox, QSpinBox, QDoubleSpinBox {{
-        background: #FFFFFF;
+        background: {SURFACE_ALT};
         border: 1px solid {BORDER};
         border-radius: 10px;
         padding: 5px 9px;
         min-height: 20px;
         font-size: 12px;
+        color: {INK};
     }}
     QComboBox::drop-down {{ border: none; width: 18px; }}
+    QComboBox QAbstractItemView {{
+        background: {SURFACE};
+        border: 1px solid {BORDER};
+        color: {INK};
+        selection-background-color: {ACCENT_SOFT};
+        selection-color: {ACCENT};
+    }}
     QCheckBox {{ font-size: 12px; color: {INK_SOFT}; spacing: 8px; }}
     QCheckBox::indicator {{
         width: 16px; height: 16px; border-radius: 5px;
-        border: 1px solid {BORDER}; background: #FFFFFF;
+        border: 1px solid {BORDER_GLOW}; background: {SURFACE_ALT};
     }}
-    QCheckBox::indicator:checked {{ background: {ACCENT}; border: 1px solid {ACCENT_DARK}; }}
+    QCheckBox::indicator:checked {{ background: {ACCENT}; border: 1px solid {ACCENT}; }}
     QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
     QSlider::handle:horizontal {{
         background: {ACCENT}; width: 14px; margin: -6px 0; border-radius: 7px;
     }}
-    QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
+    QSlider::sub-page:horizontal {{ background: {ACCENT_GLOW}; border-radius: 2px; }}
     """
     )

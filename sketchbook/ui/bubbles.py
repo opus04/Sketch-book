@@ -25,7 +25,20 @@ from PySide6.QtWidgets import (
 )
 
 from ..markdown_lite import to_html
-from ..theme import ACCENT_DARK, BORDER, BUBBLE_AI, BUBBLE_ERROR, BUBBLE_USER, CHIP_BG, INK_MUTED
+from ..theme import (
+    ACCENT,
+    ACCENT_DARK,
+    BORDER,
+    BUBBLE_AI,
+    BUBBLE_ERROR,
+    BUBBLE_USER,
+    CHIP_BG,
+    CHIP_BORDER,
+    INK,
+    INK_DIM,
+    INK_MUTED,
+    INK_SOFT,
+)
 
 BUBBLE_QSS = f"""
 QFrame#AIBubble {{
@@ -38,7 +51,7 @@ QFrame#AIBubble {{
 }}
 QFrame#UserBubble {{
     background: {BUBBLE_USER};
-    border: none;
+    border: 1px solid #33487F;
     border-top-left-radius: 16px;
     border-top-right-radius: 6px;
     border-bottom-right-radius: 16px;
@@ -46,27 +59,30 @@ QFrame#UserBubble {{
 }}
 QFrame#ErrorBubble {{
     background: {BUBBLE_ERROR};
-    border: 1px solid #EFD7CB;
+    border: 1px solid #6E3A4C;
     border-top-left-radius: 6px;
     border-top-right-radius: 16px;
     border-bottom-right-radius: 16px;
     border-bottom-left-radius: 16px;
 }}
-QLabel#BubbleTitle {{ font-size: 11px; font-weight: 700; color: #8A6E4B; }}
+QLabel#BubbleTitle {{ font-size: 11px; font-weight: 700; color: {ACCENT_DARK}; }}
 QLabel#Badge {{
-    background: #F1E5D2; color: {ACCENT_DARK};
+    background: #1B2A4C; color: #B9CCF5;
+    border: 1px solid {CHIP_BORDER};
     border-radius: 8px; padding: 2px 7px; font-size: 10px;
 }}
 QLabel#BadgeBlue {{
-    background: #E8EEFC; color: #4C6BC0;
+    background: #123049; color: {ACCENT};
+    border: 1px solid #23536F;
     border-radius: 8px; padding: 2px 7px; font-size: 10px;
 }}
 QLabel#Foot {{ font-size: 10px; color: {INK_MUTED}; }}
 QLabel#Verdict {{
-    background: {CHIP_BG}; color: #7A6748;
+    background: {CHIP_BG}; color: #A9BEE6;
+    border: 1px solid {CHIP_BORDER};
     border-radius: 8px; padding: 2px 7px; font-size: 10px;
 }}
-QLabel#Stage {{ font-size: 11px; color: #6A5F55; }}
+QLabel#Stage {{ font-size: 11px; color: {INK_SOFT}; }}
 """
 
 
@@ -130,7 +146,7 @@ class RichText(QTextBrowser):
         if not self._html:
             self.setFixedSize(0, 0)
             return
-        doc.setHtml(f"<div style='line-height:162%'>{self._html}</div>")
+        doc.setHtml(f"<div style='line-height:162%; color:{INK}'>{self._html}</div>")
         doc.setTextWidth(self._max_width - 8)
         natural = doc.idealWidth()
         width = int(min(self._max_width, max(120, natural + 12)))
@@ -167,7 +183,7 @@ class DotsWidget(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         for i in range(3):
             level = 0.35 + 0.65 * max(0.0, math.sin(self._phase + i * 0.8))
-            painter.setBrush(QColor(198, 168, 124, int(255 * level)))
+            painter.setBrush(QColor(92, 225, 255, int(255 * level)))
             painter.drawEllipse(QPoint(5 + i * 9, 7), 2.6, 2.6)
         painter.end()
 
@@ -358,6 +374,6 @@ class SystemNote(QWidget):
         label.setObjectName("Foot")
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        label.setStyleSheet("color: #A79A8A; font-size: 10px;")
+        label.setStyleSheet(f"color: {INK_DIM}; font-size: 10px;")
         label.setMaximumWidth(330)
         layout.addWidget(label)

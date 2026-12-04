@@ -19,9 +19,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..crosscheck import AnalysisResult
-from ..theme import cream_gradient
+from ..theme import panel_gradient
 from .bubbles import BUBBLE_QSS, Bubble, SystemNote, TypingBubble, badge, chip_button
-from .factory import FactoryScene
+from .factory import FactoryScene, normalize_mode, stage_mode
 
 FPS_INTERVAL_MS = 33  # ~30fps
 
@@ -36,16 +36,20 @@ class FactoryBackdrop(QWidget):
         self.scene = FactoryScene()
         self.intensity = 0.0
 
+    def set_mode(self, mode_id: str | None) -> str:
+        return self.scene.set_mode(mode_id)
+
     def paintEvent(self, event) -> None:  # noqa: N802
         if self.intensity <= 0.01:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(self.rect())
-        painter.setOpacity(0.72 * self.intensity)
+        painter.setOpacity(0.92 * self.intensity)
         self.scene.paint(painter, rect)
         painter.setOpacity(1.0)
-        painter.fillRect(rect, QColor(250, 246, 240, int(46 * self.intensity)))
+        # 검푸른 안개로 한 번 더 눌러 글자 대비를 지킨다
+        painter.fillRect(rect, QColor(9, 14, 30, int(58 * self.intensity)))
         painter.end()
 
 
@@ -63,6 +67,7 @@ class ChatArea(QWidget):
         self._last_tick = time.monotonic()
         self._bubbles: list[Bubble] = []
         self._typing: TypingBubble | None = None
+        self._panel_mode = "game"
 
         self._backdrop = FactoryBackdrop(self)
 
@@ -93,7 +98,7 @@ class ChatArea(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         rect = QRectF(self.rect())
-        painter.fillRect(rect, cream_gradient(rect))
+        painter.fillRect(rect, panel_gradient(rect))
         painter.end()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
@@ -114,6 +119,20 @@ class ChatArea(QWidget):
         if not self._timer.isActive():
             self._last_tick = time.monotonic()
             self._timer.start()
+
+    def set_factory_mode(self, mode_id: str | None) -> str:
+        """공장 로봇들이 할 일(게임/과제/질문/검증)."""
+        self._panel_mode = normalize_mode(mode_id)
+        return self._backdrop.set_mode(self._panel_mode)
+
+    def set_factory_stage(self, stage_key: str | None) -> str:
+        """분석 진행 단계에 맞춰 동작을 바꾼다(검토·합성 → 협업/합체)."""
+        override = stage_mode(stage_key)
+        return self._backdrop.set_mode(override or self._panel_mode)
+
+    @property
+    def factory_mode(self) -> str:
+        return self._backdrop.scene.mode
 
     @property
     def busy(self) -> bool:

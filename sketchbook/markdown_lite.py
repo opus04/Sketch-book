@@ -11,6 +11,12 @@ import re
 
 _META_LINE = re.compile(r"^\s*(VERDICT|CONFIDENCE|NOTES?)\s*[:：]", re.IGNORECASE)
 
+# 검푸른 테마: 코드 스팬·링크·목록 점 색
+CODE_BG = "#1B2A4C"
+CODE_INK = "#A9C6FF"
+LINK_INK = "#8FB4FF"
+BULLET_INK = "#6E8FCB"
+
 
 def strip_meta(text: str) -> str:
     """검증 형식 꼬리표 줄을 표시용에서 걷어 낸다."""
@@ -28,7 +34,7 @@ def _inline(text: str) -> str:
     out = re.sub(r"(?<![\*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"<i>\1</i>", out)
     out = re.sub(
         r"`([^`\n]+)`",
-        r'<span style="background:#F1E8DA; color:#5B4B39;">&nbsp;\1&nbsp;</span>',
+        rf'<span style="background:{CODE_BG}; color:{CODE_INK};">&nbsp;\1&nbsp;</span>',
         out,
     )
     out = re.sub(
@@ -62,13 +68,13 @@ def to_html(text: str) -> str:
         if bullet:
             blocks.append(
                 "<div style='margin-left:1px; margin-bottom:4px;'>"
-                "<span style='color:#B99C74;'>•</span>&nbsp;" + _inline(bullet.group(1)) + "</div>"
+                f"<span style='color:{BULLET_INK};'>•</span>&nbsp;" + _inline(bullet.group(1)) + "</div>"
             )
             continue
         numbered = re.match(r"^(\d+)[.)]\s+(.*)$", stripped)
         if numbered:
             blocks.append(
-                f"<div style='margin-bottom:4px;'><span style='color:#B99C74;'>{numbered.group(1)}.</span>&nbsp;"
+                f"<div style='margin-bottom:4px;'><span style='color:{BULLET_INK};'>{numbered.group(1)}.</span>&nbsp;"
                 + _inline(numbered.group(2))
                 + "</div>"
             )

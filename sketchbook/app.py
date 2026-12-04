@@ -209,6 +209,7 @@ class AppController:
 
         self.panel.add_user(question or "지금 화면 봐 줘", pil_to_pixmap(capture.image))
         self.panel.start_typing("화면을 읽는 중")
+        self.panel.set_factory_stage("analyze")
         self._set_busy(True)
 
         worker = AnalysisWorker(
@@ -218,6 +219,7 @@ class AppController:
             question,
         )
         worker.stage.connect(self.panel.update_typing)
+        worker.stageKey.connect(self.panel.set_factory_stage)
         worker.succeeded.connect(self._on_analysis_ok)
         worker.failed.connect(self._on_analysis_failed)
         worker.finished.connect(worker.deleteLater)
@@ -296,7 +298,25 @@ def main(argv: list[str] | None = None) -> int:
         icon_file = paths.asset("app_icon.png")
     app.setWindowIcon(QIcon(str(icon_file)))
 
+    guard = None
+    try:
+        from .single_instance import SingleInstance
+
+        guard = SingleInstance()
+        if not guard.acquire():
+            log.info("이미 실행 중인 Sketchbook 이 있어 새로 띄우지 않습니다")
+            return 0
+    except Exception:  # 잠금 실패로 앱이 못 뜨는 일은 없게
+        log.warning("단일 실행 잠금을 건너뜁니다", exc_info=True)
+        guard = None
+
     controller = AppController(app)
+    if guard is not None:
+        guard.activate = controller.show_panel
     controller.start()
     app.aboutToQuit.connect(controller.stop_hotkey)
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        if guard is not None:
+            guard.close()

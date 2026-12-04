@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from .. import paths
 from ..config import Config
 from ..prompts import MODES
-from ..theme import ACCENT, ACCENT_DARK, BORDER, CHIP_BG, INK_SOFT
+from ..theme import ACCENT, BORDER, CHIP_BG, INK_SOFT, SURFACE
 
 BASE_SIZE = 64
 
@@ -122,11 +122,11 @@ class FloatingIcon(QWidget):
                 box.height() * grow,
             )
 
-        # 부드러운 그림자
+        # 부드러운 그림자 (검푸른 밤 위에서)
         painter.setPen(Qt.PenStyle.NoPen)
         for i in range(5, 0, -1):
-            alpha = int(10 + 3 * (5 - i))
-            painter.setBrush(QColor(120, 100, 76, alpha))
+            alpha = int(26 + 7 * (5 - i))
+            painter.setBrush(QColor(2, 5, 16, alpha))
             painter.drawRoundedRect(box.adjusted(-i, -i + 2, i, i + 2), size * 0.26 + i, size * 0.26 + i)
 
         # 아이콘
@@ -188,9 +188,9 @@ class FloatingIcon(QWidget):
     def contextMenuEvent(self, event) -> None:  # noqa: N802
         menu = QMenu(self)
         menu.setStyleSheet(
-            f"QMenu {{ background:#FFFDFA; border:1px solid {BORDER}; border-radius:12px; padding:6px; }}"
+            f"QMenu {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:12px; padding:6px; }}"
             f"QMenu::item {{ padding:6px 18px; border-radius:8px; color:{INK_SOFT}; font-size:12px; }}"
-            f"QMenu::item:selected {{ background:{CHIP_BG}; color:{ACCENT_DARK}; }}"
+            f"QMenu::item:selected {{ background:{CHIP_BG}; color:{ACCENT}; }}"
             f"QMenu::separator {{ height:1px; background:{BORDER}; margin:4px 8px; }}"
         )
 

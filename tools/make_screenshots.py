@@ -85,8 +85,8 @@ def sample_result() -> AnalysisResult:
     )
 
 
-def flatten(pixmap: QPixmap, top: str = "#F2EEE7", bottom: str = "#E9E3D8", margin: int = 18) -> Image.Image:
-    """투명 창을 책상 느낌 배경 위에 평평하게 얹는다(미리보기용)."""
+def flatten(pixmap: QPixmap, top: str = "#0A0F1E", bottom: str = "#161F3A", margin: int = 18) -> Image.Image:
+    """투명 창을 검푸른 밤 배경 위에 평평하게 얹는다(미리보기용)."""
     from PySide6.QtGui import QImage
 
     width = pixmap.width() + margin * 2
@@ -121,6 +121,27 @@ def greeting_result() -> AnalysisResult:
     )
 
 
+def _working_panel(app, cfg, router, mode: str, stage: str | None, stage_text: str, question: str):
+    """작업 중 화면 하나(모드별 로봇 공장 동작)."""
+    panel = AnalysisPanel(cfg, router.specs())
+    panel.set_mode(mode)
+    panel.set_status("Gemini 무료 · GPT · Claude · 교차 검증 켜짐" if stage else "Gemini 무료 · 자체 검증")
+    panel.set_hotkey_hint("Ctrl+Shift+A")
+    panel.add_user(question, pil_to_pixmap(fake_game_screen()))
+    panel.start_typing(stage_text)
+    panel.set_busy(True)
+    panel.set_factory_stage(stage or "analyze")
+    # 배경 애니메이션이 완전히 켜진 상태로 고정
+    panel.chat._backdrop.scene.t = 6.4  # noqa: SLF001
+    panel.chat._backdrop.intensity = 1.0  # noqa: SLF001
+    panel.chat._backdrop.update()
+    app.processEvents()
+    panel.chat._scroll_bottom()  # noqa: SLF001
+    panel.repaint()
+    app.processEvents()
+    return panel
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     app = QApplication([])
@@ -131,12 +152,13 @@ def main() -> int:
     cfg.prefs.update({"opacity": 1.0, "mode": "game"})
     router = ActionRouter(notes_file=Path(os.environ["SKETCHBOOK_HOME"]) / "notes.md")
 
+    # 1) 평소(결과 말풍선)
     panel = AnalysisPanel(cfg, router.specs())
     panel.move(0, 0)
     panel.show()
     panel.set_status("Gemini 무료 · GPT · Claude · 교차 검증 켜짐")
     panel.set_hotkey_hint("Ctrl+Shift+A")
-    panel.chat.add_system("Sketchbook 1.0.0")
+    panel.chat.add_system("Sketchbook 1.1.0")
     panel.add_user("이 상황에서 뭐 해야 해?", pil_to_pixmap(fake_game_screen()))
     panel.add_result(sample_result())
     app.processEvents()
@@ -146,31 +168,32 @@ def main() -> int:
     flatten(panel.grab()).save(str(OUT / "panel.png"))
     print("wrote", OUT / "panel.png")
 
-    # 작업 중 화면(타이핑 말풍선 + 공장 배경)
-    panel2 = AnalysisPanel(cfg, router.specs())
-    panel2.set_status("Gemini 무료 · 자체 검증")
-    panel2.set_hotkey_hint("Ctrl+Shift+A")
-    panel2.add_user("이 오류 왜 나는 거야?", pil_to_pixmap(fake_game_screen()))
-    panel2.start_typing("Gemini가 화면을 읽는 중")
-    panel2.set_busy(True)
-    panel2.chat._backdrop.scene.t = 6.4  # noqa: SLF001
-    panel2.chat._backdrop.intensity = 1.0  # noqa: SLF001
-    panel2.chat._backdrop.update()
-    app.processEvents()
-    panel2.chat._scroll_bottom()  # noqa: SLF001
-    panel2.repaint()
-    app.processEvents()
-    flatten(panel2.grab()).save(str(OUT / "panel_working.png"))
+    # 2) 작업 중 — 모드별 로봇 동작
+    shots = [
+        ("game", "analyze", "Gemini가 화면을 읽는 중", "이 상황에서 뭐 해야 해?", "panel_working_game.png"),
+        ("study", "analyze", "Gemini가 코드를 읽는 중", "이 오류 왜 나는 거야?", "panel_working_study.png"),
+        ("free", "analyze", "화면에서 답을 찾는 중", "화면에 있는 이거 설명해 줘", "panel_working_question.png"),
+        ("game", "review", "GPT가 1차 분석을 검토하는 중", "이 상황에서 뭐 해야 해?", "panel_working_verify.png"),
+    ]
+    for mode, stage, text, question, filename in shots:
+        p = _working_panel(app, cfg, router, mode, stage, text, question)
+        flatten(p.grab()).save(str(OUT / filename))
+        print("wrote", OUT / filename)
+
+    # README 호환용 대표 이미지(게임 모드)
+    flatten(_working_panel(app, cfg, router, "game", "analyze", "Gemini가 화면을 읽는 중", "이 상황에서 뭐 해야 해?").grab()).save(
+        str(OUT / "panel_working.png")
+    )
     print("wrote", OUT / "panel_working.png")
 
-    # 플로팅 아이콘
+    # 3) 플로팅 아이콘
     icon = FloatingIcon(cfg)
     icon.show()
     app.processEvents()
     flatten(icon.grab(), margin=10).save(str(OUT / "floating_icon.png"))
     print("wrote", OUT / "floating_icon.png")
 
-    # 설정 창
+    # 4) 설정 창
     dialog = SettingsDialog(cfg)
     dialog.show()
     app.processEvents()

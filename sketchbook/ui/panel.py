@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -19,7 +19,7 @@ from .. import paths
 from ..config import Config
 from ..crosscheck import AnalysisResult
 from ..prompts import MODES, mode_of
-from ..theme import BORDER, RADIUS_PANEL, base_qss, cream_gradient, soft_shadow
+from ..theme import ACCENT, BORDER, RADIUS_PANEL, base_qss, panel_gradient, soft_shadow
 from .bubbles import rounded_pixmap
 from .chat import ChatArea
 
@@ -209,10 +209,21 @@ class AnalysisPanel(QWidget):
             self.width() - SHADOW_MARGIN * 2,
             self.height() - SHADOW_MARGIN * 2,
         )
-        soft_shadow(painter, card, RADIUS_PANEL, spread=16, alpha=30)
-        painter.setPen(QColor(BORDER))
-        painter.setBrush(cream_gradient(card))
+        soft_shadow(painter, card, RADIUS_PANEL, spread=18, alpha=120)
+        # 바깥으로 번지는 검푸른 테두리 빛
+        painter.setPen(QPen(QColor(60, 107, 224, 60), 5.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(card.adjusted(1, 1, -1, -1), RADIUS_PANEL, RADIUS_PANEL)
+        painter.setPen(QPen(QColor(BORDER), 1.0))
+        painter.setBrush(panel_gradient(card))
         painter.drawRoundedRect(card, RADIUS_PANEL, RADIUS_PANEL)
+        # 위쪽 가장자리의 은은한 하이라이트(아이콘의 빛 반사)
+        highlight = QRectF(card.left() + RADIUS_PANEL * 0.6, card.top() + 1, card.width() - RADIUS_PANEL * 1.2, 1.6)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(ACCENT))
+        painter.setOpacity(0.22)
+        painter.drawRoundedRect(highlight, 1, 1)
+        painter.setOpacity(1.0)
         painter.end()
 
     # --- 동작 ----------------------------------------------------------------
@@ -227,6 +238,7 @@ class AnalysisPanel(QWidget):
             button.setChecked(True)
         self.input.setPlaceholderText(mode.placeholder)
         self.subtitle.setText(f"{mode.hint}")
+        self.chat.set_factory_mode(mode.id)
 
     def _on_send(self) -> None:
         if self._busy:
@@ -244,6 +256,10 @@ class AnalysisPanel(QWidget):
         self.send_button.setEnabled(not busy)
         self.input.setEnabled(not busy)
         self.send_button.setText("분석 중…" if busy else "분석")
+
+    def set_factory_stage(self, stage_key: str | None) -> str:
+        """분석 단계(analyze/review/merge/self…)에 맞춰 공장 동작을 바꾼다."""
+        return self.chat.set_factory_stage(stage_key)
 
     def apply_opacity(self, value: float) -> None:
         self.setWindowOpacity(max(0.55, min(1.0, float(value))))

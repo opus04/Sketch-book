@@ -14,6 +14,7 @@ class AnalysisWorker(QThread):
     """캡처 1장에 대한 분석·검증 파이프라인을 돌린다."""
 
     stage = Signal(str)
+    stageKey = Signal(str)
     succeeded = Signal(object)
     failed = Signal(str, str)
 
@@ -38,7 +39,7 @@ class AnalysisWorker(QThread):
                 engines,
                 auto_cross=bool(self.config.prefs.get("auto_cross", True)),
                 self_verify=bool(self.config.prefs.get("self_verify", True)),
-                on_stage=lambda _key, message: self.stage.emit(message),
+                on_stage=lambda key, message: self._stage(key, message),
             )
             result = checker.run(self.capture, self.mode, self.question)
         except NoEngineError as exc:
@@ -51,3 +52,8 @@ class AnalysisWorker(QThread):
             self.failed.emit(f"분석 중 문제가 생겼습니다: {exc}", "")
             return
         self.succeeded.emit(result)
+
+    def _stage(self, key: str, message: str) -> None:
+        """진행 문구와 단계 키를 함께 알린다(공장 로봇 동작이 단계를 따른다)."""
+        self.stageKey.emit(str(key))
+        self.stage.emit(message)

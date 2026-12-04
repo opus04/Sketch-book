@@ -21,7 +21,7 @@ def test_heading_and_numbered() -> None:
 def test_code_span() -> None:
     html = to_html("오류는 `IndexError` 입니다")
     assert "IndexError" in html
-    assert "background:#F1E8DA" in html
+    assert "background:#1B2A4C" in html
 
 
 def test_html_is_escaped() -> None:

@@ -9,11 +9,16 @@
 
 <p align="center">
   <img src="assets/screenshots/panel.png" width="420" alt="Sketchbook 패널">
-  <img src="assets/screenshots/panel_working.png" width="420" alt="작업 중인 Sketchbook (로봇 공장 배경)">
+  <img src="assets/screenshots/panel_working_game.png" width="420" alt="게임 모드 — 레이더·조준 마커로 정찰하는 로봇 공장">
+</p>
+<p align="center">
+  <img src="assets/screenshots/panel_working_study.png" width="420" alt="과제 모드 — 렌치·돋보기로 조립·점검하는 로봇 공장">
+  <img src="assets/screenshots/panel_working_verify.png" width="420" alt="교차 검증 — 두 팀이 데이터를 합체하는 로봇 공장">
 </p>
 
 - **무료로 시작** — Google Gemini 무료 티어 키 하나면 됩니다(카드 등록 없음).
-- **AI가 일하는 동안** 채팅창 뒤에서 작은 로봇들이 컨베이어를 오가며 기어·큐브를 나릅니다.
+- **검푸른 밤색 UI** — 앱 아이콘의 로봇에서 가져온 딥 네이비 바탕 + 아이스화이트 글자 + 시안·블루 네온 포인트.
+- **AI가 일하는 동안** 채팅창 뒤에서 로봇들이 컨베이어를 오가며 일합니다. **무엇을 시켰는지에 따라 동작이 달라집니다** — 게임은 레이더·조준 마커, 과제는 렌치·돋보기·코드 카드, 질문·교차 검증은 두 팀이 데이터를 주고받고 합체합니다.
 - **키를 더 넣으면** GPT·Claude가 1차 분석을 검토하는 **교차 검증**이 자동으로 켜집니다.
 
 ---
@@ -28,18 +33,24 @@
 | 교차 검증 | 1차 분석 → 다른 모델의 검토(VERDICT/CONFIDENCE) → 하나로 합친 최종 답변. 키가 하나면 같은 모델의 2단계 자체 검증. |
 | 안전한 PC 액션 | 답변 복사, 한 줄만 복사, 웹 검색(확인 후), 메모 저장. 액션은 `register()` 로 확장됩니다. |
 | 로컬 설정 | API 키는 오직 프로젝트 폴더의 `.env` 에만 저장(깃 제외). 설정 창에서 바로 저장·연결 테스트. |
+| 모드별 로봇 공장 | 작업 중 채팅창 뒤에서 지상 로봇 4~5대 + 드론 1~2대가 모드에 맞는 소품을 들고 움직입니다(아래 표). |
 
 ---
 
 ## 2. 3분 시작하기 (윈도우)
 
-1. 이 폴더를 원하는 위치에 둡니다.
+1. 이 폴더를 원하는 위치에 둡니다(다운로드·바탕화면처럼 쓰기 가능한 곳).
 2. **`run.bat` 더블클릭.**
-   - 처음 실행하면 `.venv` 가상환경을 만들고 필요한 패키지를 자동 설치합니다(2~5분).
-   - 이후에는 바로 실행됩니다.
-3. 화면 오른쪽 아래에 **작은 로봇 아이콘**이 뜹니다.
-4. 아이콘을 클릭 → `설정` → **Gemini API 키**를 붙여 넣고 `저장`.
+   - **처음 한 번만** 검은 창에서 `.venv` 생성과 패키지 설치가 진행됩니다(2~5분).
+   - 설치가 끝나면 **창은 저절로 닫히고**, 콘솔 없는 `pythonw.exe` 로 앱이 뜹니다.
+   - 다음부터는 창이 잠깐 떴다 사라지고 **화면 가장자리에 작은 로봇 아이콘만** 남습니다.
+3. **`make_shortcut.bat` 을 한 번 실행**하면 바탕화면에 로봇 아이콘 바로가기가 생깁니다.
+   이제 그 아이콘만 누르면 됩니다(콘솔 창 없음).
+4. 화면 오른쪽 아래 **작은 로봇 아이콘** 클릭 → `설정` → **Gemini API 키**를 붙여 넣고 `저장`.
 5. 아이콘을 다시 클릭하고 하고 싶은 말을 적거나 `분석` 을 누르면 현재 화면을 읽습니다.
+
+> 콘솔에 오류를 보면서 실행하고 싶으면 `run.bat --console` 으로 실행하세요.
+> 이미 앱이 떠 있는데 바탕화면 아이콘을 또 누르면, **새 창을 만들지 않고 기존 패널을 띄웁니다**(단일 실행).
 
 > Python 이 없다면 [python.org](https://www.python.org/downloads/) 에서 설치하세요.
 > 설치 첫 화면의 **“Add python.exe to PATH”** 를 꼭 체크해야 `run.bat` 이 동작합니다.
@@ -102,6 +113,15 @@ python main.py
 | 패널 접기 | `Esc`, 헤더의 `–` / `×` |
 | 종료 | 아이콘 우클릭 → `종료` (트레이 메뉴에도 있음) |
 
+작업 중 배경 로봇은 **고른 모드와 진행 단계**에 따라 동작이 바뀝니다.
+
+| 상황 | 로봇이 하는 일 |
+| --- | --- |
+| **게임** | 레이더를 돌리고 스캔 빔을 쏘며, 조준 마커·방패·전술 홀로그램 큐브를 나릅니다. |
+| **과제** | 렌치·돋보기·코드 카드·문서 카드를 들고 기어를 조립·점검하고 체크 스파크를 띄웁니다. |
+| **질문** | 파란 로봇과 보라 로봇이 마주 보고 말풍선과 데이터 칩을 주고받으며 가운데에서 합칩니다. |
+| **교차 검증** | 두 팀이 데이터 큐브를 더 빠르게 합체시켜 하나의 결과 큐브로 모읍니다. |
+
 답변 아래 칩:
 
 - **답변 복사** — 마크다운 기호를 걷어 낸 평문으로 클립보드에
@@ -133,7 +153,8 @@ python main.py
 ```
 Sketchbook/
 ├─ main.py                  실행 진입점
-├─ run.bat                  윈도우 원클릭 실행
+├─ run.bat                  윈도우 원클릭 실행(설치 후 콘솔 없이 백그라운드 실행)
+├─ make_shortcut.bat        바탕화면 로봇 아이콘 바로가기 만들기
 ├─ requirements.txt
 ├─ .env.example             키 예시 (복사해서 .env 로)
 ├─ assets/
@@ -143,6 +164,8 @@ Sketchbook/
 │  └─ screenshots/          README 스크린샷
 ├─ sketchbook/
 │  ├─ app.py                앱 조립(아이콘·패널·설정·트레이·단축키)
+│  ├─ __main__.py           `python -m sketchbook` 진입점(pythonw 용)
+│  ├─ single_instance.py    한 번만 실행되게 하는 잠금
 │  ├─ config.py             .env / config.json 읽고 쓰기
 │  ├─ capture.py            mss 캡처 → 리사이즈 → JPEG
 │  ├─ prompts.py            모드별 프롬프트, 검증 응답 파싱
@@ -150,17 +173,34 @@ Sketchbook/
 │  ├─ crosscheck.py         교차 검증 파이프라인
 │  ├─ actions.py            복사·검색·메모 액션
 │  ├─ hotkey.py             윈도우 전역 단축키
-│  ├─ theme.py              크림/베이지 색·QSS
+│  ├─ theme.py              검푸른 남색 색·QSS
 │  ├─ worker.py             분석 스레드
 │  └─ ui/                   말풍선, 패널, 아이콘, 설정창, 로봇 공장 배경
-├─ tests/                   pytest 없이 도는 테스트 (77개)
-├─ tools/                   아이콘·스크린샷 생성 스크립트
+├─ tests/                   pytest 없이 도는 테스트 (96개)
+├─ tools/                   아이콘·스크린샷 생성, 바탕화면 바로가기 스크립트
 └─ docs/ARCHITECTURE.md     구조와 확장 지점
 ```
 
 ---
 
 ## 8. 문제 해결
+
+**`run.bat` 이 `[1/3] 가상환경을 만드는 중...` 에서 멈춰요**
+Python이 설치되어 있지 않거나, Microsoft Store 의 'Python' 바로가기(`WindowsApps\python.exe`)만 있는 경우입니다.
+`run.bat` 이 실제로 Python 을 실행해 보고 판별해 한국어로 안내합니다.
+
+```bat
+winget install -e --id Python.Python.3.12
+```
+
+또는 <https://www.python.org/downloads/> 에서 설치할 때 **“Add python.exe to PATH”** 를 꼭 체크하세요.
+설치 후 창을 닫고 `run.bat` 을 다시 실행하면 됩니다.
+
+**`run.bat` 창이 잠깐 떴다 사라지고 아이콘이 안 보여요**
+콘솔 없는 `pythonw.exe` 로 실행되기 때문에 오류가 창에 보이지 않습니다. `logs\sketchbook.log` 를 열어 마지막 줄을 확인하세요. 원인을 보려면 `run.bat --console` 로 실행하면 콘솔에 그대로 나옵니다.
+
+**바탕화면 아이콘은 어떻게 만들어요?**
+`make_shortcut.bat` 을 한 번 실행하세요. `assets\app_icon.ico` 가 박힌 `Sketchbook` 바로가기가 바탕화면에 생깁니다. (PowerShell 이 막힌 환경이면 README 대신 `run.bat` 을 계속 쓰면 됩니다.)
 
 **아이콘이 안 보여요**
 트레이(숨은 아이콘)에 있을 수 있습니다. 작업 표시줄 오른쪽 `^` 를 확인하거나, `run.bat` 창에 오류가 있는지 보세요. 기록은 `logs/sketchbook.log`.
@@ -206,7 +246,7 @@ python tests/run_all.py test_config test_crosscheck
 # 아이콘 다시 만들기 (assets/source 원본 → png/ico)
 python tools/make_icon.py
 
-# README 스크린샷 다시 만들기 (헤드리스 렌더링)
+# README 스크린샷 다시 만들기 (헤드리스 렌더링, 모드별 공장 4장 포함)
 python tools/make_screenshots.py
 ```
 

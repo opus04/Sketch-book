@@ -24,6 +24,9 @@ MODULES = [
     "test_actions",
     "test_markdown",
     "test_hotkey",
+    "test_launcher",
+    "test_single_instance",
+    "test_factory_modes",
     "test_ui_smoke",
 ]
 

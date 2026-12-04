@@ -1,8 +1,13 @@
-"""로그 설정: 파일(회전) + 콘솔."""
+"""로그 설정: 파일(회전) + 콘솔(있을 때만).
+
+`pythonw.exe` 로 실행하면 콘솔이 없어 `sys.stderr` 가 None 이다. 그때는
+콘솔 핸들러를 붙이지 않고 파일에만 기록한다.
+"""
 
 from __future__ import annotations
 
 import logging
+import sys
 from logging.handlers import RotatingFileHandler
 
 from . import paths
@@ -19,9 +24,10 @@ def setup_logging(level: int = logging.INFO) -> logging.Logger:
     logger.setLevel(level)
     formatter = logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s", "%Y-%m-%d %H:%M:%S")
 
-    console = logging.StreamHandler()
-    console.setFormatter(formatter)
-    logger.addHandler(console)
+    if sys.stderr is not None:
+        console = logging.StreamHandler()
+        console.setFormatter(formatter)
+        logger.addHandler(console)
 
     try:
         logs = paths.logs_dir()

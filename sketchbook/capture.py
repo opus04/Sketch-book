@@ -68,10 +68,19 @@ def _import_mss():
 
 
 def available_monitors(mss_module: Any | None = None) -> list[dict]:
-    """캡처 가능한 모니터 목록. index 0 은 '모든 화면'."""
+    """캡처 가능한 모니터 목록. index 0 은 '모든 화면'.
+
+    mss 가 플랫폼 라이브러리를 못 찾는 등 환경 문제로 실패하면 CaptureError 로
+    바꿔서 올린다(설정 창은 그때 '모니터 1~3' 기본 목록을 보여 준다).
+    """
     mss_module = mss_module or _import_mss()
-    with mss_module.mss() as sct:
-        monitors = list(sct.monitors)
+    try:
+        with mss_module.mss() as sct:
+            monitors = list(sct.monitors)
+    except CaptureError:
+        raise
+    except Exception as exc:  # 환경 의존(라이브러리·권한·디스플레이 없음)
+        raise CaptureError(f"모니터 목록을 읽지 못했습니다: {exc}") from exc
     result: list[dict] = []
     for index, mon in enumerate(monitors):
         label = "모든 화면" if index == 0 else f"모니터 {index}"

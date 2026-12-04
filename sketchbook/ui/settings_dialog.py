@@ -27,7 +27,7 @@ from ..capture import CaptureError, available_monitors
 from ..config import PROVIDERS, Config, ConfigError
 from ..engines import ENGINE_CLASSES, EngineError
 from ..hotkey import parse_hotkey
-from ..theme import ACCENT_DARK, dialog_qss
+from ..theme import ACCENT_DARK, ERROR_ACCENT, OK_ACCENT, dialog_qss
 
 
 class ProbeWorker(QThread):
@@ -120,7 +120,7 @@ class ProviderRow(QGroupBox):
         return self.key_edit.text().strip(), self.model_edit.text().strip()
 
     def set_status(self, text: str, ok: bool) -> None:
-        color = "#5C8A5C" if ok else "#C2704F"
+        color = OK_ACCENT if ok else ERROR_ACCENT
         self.status.setText(f'<span style="color:{color};">{text}</span>')
 
 
