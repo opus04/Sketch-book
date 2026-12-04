@@ -210,6 +210,7 @@ class CrossChecker:
                     capture,
                 )
                 verdict = parse_review(reply.text, primary.label, primary.model)
+                self._soften_formal_agree(verdict)
                 result.verdicts = [verdict]
                 result.final = verdict.answer or clean_answer(reply.text) or draft
                 result.confidence = verdict.confidence if verdict.answer else 70
