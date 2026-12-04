@@ -1,4 +1,4 @@
-"""Sketchbook 실행 진입점.
+"""Will 실행 진입점.
 
     python main.py            # 실행
     python main.py --version  # 버전만 출력

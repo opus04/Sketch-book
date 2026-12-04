@@ -1,4 +1,4 @@
-"""Sketchbook 아이콘 생성기.
+"""Will 아이콘 생성기.
 
 `assets/source/robot_app_icon.jpg`(사용자가 준 로봇 아이콘)에서 바깥 검은 여백을
 잘라 내고 둥근 사각형 알파 마스크를 씌워 다음 파일을 만든다.

@@ -85,7 +85,7 @@ def test_note_appends_with_header() -> None:
     router.run("note", make_result("첫 질문"))
     router.run("note", make_result("둘째 질문"))
     text = notes.read_text(encoding="utf-8")
-    assert text.startswith("# Sketchbook 메모")
+    assert text.startswith("# Will 메모")
     assert text.count("## ") == 2
     assert "첫 질문" in text and "둘째 질문" in text
 

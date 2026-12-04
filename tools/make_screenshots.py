@@ -31,6 +31,7 @@ from sketchbook.ui.panel import AnalysisPanel  # noqa: E402
 from sketchbook.ui.settings_dialog import SettingsDialog  # noqa: E402
 from sketchbook.ui.floating_icon import FloatingIcon  # noqa: E402
 from sketchbook.theme import base_qss  # noqa: E402
+from sketchbook.version import APP_NAME, __version__  # noqa: E402
 
 OUT = ROOT / "assets" / "screenshots"
 
@@ -158,7 +159,7 @@ def main() -> int:
     panel.show()
     panel.set_status("Gemini 무료 · GPT · Claude · 교차 검증 켜짐")
     panel.set_hotkey_hint("Ctrl+Shift+A")
-    panel.chat.add_system("Sketchbook 1.1.0")
+    panel.chat.add_system(f"{APP_NAME} {__version__}")
     panel.add_user("이 상황에서 뭐 해야 해?", pil_to_pixmap(fake_game_screen()))
     panel.add_result(sample_result())
     app.processEvents()
@@ -167,6 +168,9 @@ def main() -> int:
     app.processEvents()
     flatten(panel.grab()).save(str(OUT / "panel.png"))
     print("wrote", OUT / "panel.png")
+    # 앱 이름(Will)을 따른 대표 스크린샷
+    flatten(panel.grab()).save(str(OUT / "panel_will.png"))
+    print("wrote", OUT / "panel_will.png")
 
     # 2) 작업 중 — 모드별 로봇 동작
     shots = [

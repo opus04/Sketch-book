@@ -1,4 +1,4 @@
-# Sketchbook 구조
+# Will 구조
 
 ## 한눈에
 
@@ -15,7 +15,7 @@ AppController.analyze()
       └─ AnalysisWorker(QThread)
             └─ CrossChecker.run()
                   ├─ primary.generate()     1차 분석
-                  ├─ reviewer.generate()    다른 엔진들 검토 (VERDICT/CONFIDENCE/FINAL)
+                  ├─ reviewer.generate()    다른 엔진들이 원본 화면과 대조 (VERDICT/CONFIDENCE/NOTES/FINAL)
                   └─ primary.generate()     합성 → AnalysisResult
       ▼
 ChatArea.add_result() → 말풍선 + 액션 칩
@@ -27,9 +27,9 @@ ChatArea.add_result() → 말풍선 + 액션 칩
 | --- | --- | --- |
 | `config.py` | `.env`(키) / `config.json`(설정) 읽기·쓰기, 제공자 정의 | 없음 |
 | `capture.py` | 화면 캡처, 리사이즈, JPEG 인코딩, 모니터 목록 | 없음 |
-| `prompts.py` | 모드별 프롬프트, 검증 응답 파서 | 없음 |
+| `prompts.py` | 모드별 프롬프트(도움 수준 포함), 검증 응답 파서(라벨/JSON) | 없음 |
 | `engines.py` | Gemini / OpenAI / Claude REST 호출과 오류 분류 | 없음 |
-| `crosscheck.py` | 1차 분석 → 검토 → 합성 파이프라인 | 없음 |
+| `crosscheck.py` | 1차 분석 → 검토 → 합성 파이프라인, 형식적 동의 거르기 | 없음 |
 | `actions.py` | 복사·검색·메모 액션과 확장 등록 | 없음(클립보드는 지연 import) |
 | `markdown_lite.py` | 모델 답변 → QLabel/QTextDocument HTML | 없음 |
 | `hotkey.py` | 윈도우 `RegisterHotKey` 스레드 (Qt 없으면 파싱만) | 선택 |

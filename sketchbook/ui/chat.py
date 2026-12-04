@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..crosscheck import AnalysisResult
 from ..theme import panel_gradient
+from ..version import APP_NAME
 from .bubbles import BUBBLE_QSS, Bubble, SystemNote, TypingBubble, badge, chip_button
 from .factory import FactoryScene, normalize_mode, stage_mode
 
@@ -217,11 +218,14 @@ class ChatArea(QWidget):
 
     def add_result(self, result: AnalysisResult, action_specs) -> Bubble:
         bubble = Bubble("ai", body_width=self._bubble_width("ai"))
-        title = QLabel("Sketchbook")
+        title = QLabel(APP_NAME)
         title.setObjectName("BubbleTitle")
         header = [title, badge(result.badge, blue=result.cross_verified)]
         if result.confidence:
             header.append(badge(f"확신 {result.confidence}%"))
+        evidence = getattr(result, "evidence_label", "")
+        if evidence and evidence != result.badge:
+            header.append(badge(evidence))
         bubble.set_header(*header)
         bubble.set_text(result.final or "…")
 

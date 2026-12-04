@@ -1,14 +1,14 @@
-# Sketchbook
+# Will
 
 > **화면을 함께 보는 AI** — 게임이나 과제를 하는 동안 화면 옆에 작은 로봇 아이콘처럼 떠서,
 > 지금 화면을 읽고 바로 쓸 수 있는 조언을 말풍선으로 건네는 윈도우 데스크톱 앱.
 
 <p align="center">
-  <img src="assets/app_icon_256.png" width="120" alt="Sketchbook 앱 아이콘">
+  <img src="assets/app_icon_256.png" width="120" alt="Will 앱 아이콘">
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/panel.png" width="420" alt="Sketchbook 패널">
+  <img src="assets/screenshots/panel.png" width="420" alt="Will 패널">
   <img src="assets/screenshots/panel_working_game.png" width="420" alt="게임 모드 — 레이더·조준 마커로 정찰하는 로봇 공장">
 </p>
 <p align="center">
@@ -30,7 +30,7 @@
 | 플로팅 미니 아이콘 | 항상 위에 떠 있는 작은 로봇 아이콘. 드래그로 옮기고, 클릭 또는 `Ctrl+Shift+A` 로 패널을 접고 폅니다. |
 | 실시간 화면 분석 | `mss` 로 지금 모니터를 찍어(멀티모니터 지원) 필요한 크기로 줄여 AI에 보냅니다. |
 | 3가지 모드 | **게임**(상황·다음 수), **과제**(오류 진단·요약·힌트), **질문**(화면을 근거로 자유 질문) |
-| 교차 검증 | 1차 분석 → 다른 모델의 검토(VERDICT/CONFIDENCE) → 하나로 합친 최종 답변. 키가 하나면 같은 모델의 2단계 자체 검증. |
+| 교차 검증 | 1차 분석 → 다른 모델이 **원본 화면과 대조**한 검토(VERDICT/CONFIDENCE/NOTES/FINAL) → 하나로 합친 최종 답변. 말풍선에는 숫자 대신 **화면 근거 확인됨 / 일부 확인 / 검증 이견 / 확인 어려움** 칩을 함께 붙입니다. 키가 하나면 같은 모델의 2단계 자체 검증. |
 | 안전한 PC 액션 | 답변 복사, 한 줄만 복사, 웹 검색(확인 후), 메모 저장. 액션은 `register()` 로 확장됩니다. |
 | 로컬 설정 | API 키는 오직 프로젝트 폴더의 `.env` 에만 저장(깃 제외). 설정 창에서 바로 저장·연결 테스트. |
 | 모드별 로봇 공장 | 작업 중 채팅창 뒤에서 지상 로봇 4~5대 + 드론 1~2대가 모드에 맞는 소품을 들고 움직입니다(아래 표). |
@@ -72,7 +72,7 @@ python main.py
 2. **Create API key** 클릭
 3. 프로젝트를 고르거나 새로 만듭니다(처음이면 자동 생성)
 4. `AIza...` 로 시작하는 키를 복사
-5. Sketchbook → `설정` → **Gemini** 칸에 붙여 넣고 **연결 테스트** → `연결됨` 확인 → **저장**
+5. Will → `설정` → **Gemini** 칸에 붙여 넣고 **연결 테스트** → `연결됨` 확인 → **저장**
 
 - 무료 티어는 **분당/일일 요청 수 제한**이 있습니다. 한도에 걸리면 앱이 “사용 한도를 넘었습니다”라고 알려 줍니다.
 - 한도·모델 목록은 구글 정책에 따라 바뀔 수 있습니다. 모델 칸은 직접 수정할 수 있습니다(기본 `gemini-2.5-flash`).
@@ -144,6 +144,7 @@ python main.py
 - **보내는 이미지 긴 변** — 기본 1560px. 작을수록 빠르고 저렴, 클수록 글자가 잘 보임
 - **패널 투명도**, **아이콘·글자 크기(80~150%)**
 - **전역 단축키** — 예: `ctrl+shift+a`, `alt+q`, `ctrl+shift+f1`
+- **과제 도움 수준** — 힌트만 / 수정 방향+짧은 예시 / 전체 코드 허용 (과제 모드 프롬프트에 반영)
 - **2단계 자체 검증**, **자동 교차 검증** 켜기/끄기
 
 ---
@@ -151,7 +152,7 @@ python main.py
 ## 7. 폴더 구조
 
 ```
-Sketchbook/
+Will/
 ├─ main.py                  실행 진입점
 ├─ run.bat                  윈도우 원클릭 실행(설치 후 콘솔 없이 백그라운드 실행)
 ├─ make_shortcut.bat        바탕화면 로봇 아이콘 바로가기 만들기
@@ -176,7 +177,7 @@ Sketchbook/
 │  ├─ theme.py              검푸른 남색 색·QSS
 │  ├─ worker.py             분석 스레드
 │  └─ ui/                   말풍선, 패널, 아이콘, 설정창, 로봇 공장 배경
-├─ tests/                   pytest 없이 도는 테스트 (96개)
+├─ tests/                   pytest 없이 도는 테스트 (103개)
 ├─ tools/                   아이콘·스크린샷 생성, 바탕화면 바로가기 스크립트
 └─ docs/ARCHITECTURE.md     구조와 확장 지점
 ```
@@ -200,7 +201,7 @@ winget install -e --id Python.Python.3.12
 콘솔 없는 `pythonw.exe` 로 실행되기 때문에 오류가 창에 보이지 않습니다. `logs\sketchbook.log` 를 열어 마지막 줄을 확인하세요. 원인을 보려면 `run.bat --console` 로 실행하면 콘솔에 그대로 나옵니다.
 
 **바탕화면 아이콘은 어떻게 만들어요?**
-`make_shortcut.bat` 을 한 번 실행하세요. `assets\app_icon.ico` 가 박힌 `Sketchbook` 바로가기가 바탕화면에 생깁니다. (PowerShell 이 막힌 환경이면 README 대신 `run.bat` 을 계속 쓰면 됩니다.)
+`make_shortcut.bat` 을 한 번 실행하세요. `assets\app_icon.ico` 가 박힌 `Will` 바로가기가 바탕화면에 생깁니다. (PowerShell 이 막힌 환경이면 README 대신 `run.bat` 을 계속 쓰면 됩니다.)
 
 **아이콘이 안 보여요**
 트레이(숨은 아이콘)에 있을 수 있습니다. 작업 표시줄 오른쪽 `^` 를 확인하거나, `run.bat` 창에 오류가 있는지 보세요. 기록은 `logs/sketchbook.log`.
@@ -227,7 +228,8 @@ winget install -e --id Python.Python.3.12
 
 ## 9. 개인정보 · 보안
 
-- 화면 캡처는 **분석 버튼을 누를 때만** 일어나고, 그 이미지는 선택한 AI 제공자에게만 전송됩니다.
+- 화면 캡처는 **분석 버튼을 누를 때만** 일어나고, 그 이미지는 선택한 AI 제공자에게만 전송됩니다. 교차 검증을 켜면 검토 엔진에게도 같은 화면이 한 번 더 전송됩니다.
+- 패널과 아이콘은 캡처에 포함되지 않습니다(Windows 10 2004 이상은 OS 캡처 제외, 그 밖에는 캡처 순간에만 숨김). Will 의 이전 답변을 화면 내용으로 오해하지 않게 하기 위해서입니다.
 - API 키는 `.env` 에만 저장되고 `.gitignore` 로 깃에서 제외됩니다. 코드·로그·깃허브에 키를 남기지 않습니다.
 - 검색은 사용자가 확인 창에서 `열기` 를 눌렀을 때만 브라우저를 엽니다.
 - 로그(`logs/sketchbook.log`)에는 오류 정보만 남고 키·화면 내용은 남기지 않습니다.
@@ -256,7 +258,7 @@ python tools/make_screenshots.py
 
 ```bat
 pip install pyinstaller
-pyinstaller --noconsole --name Sketchbook --icon assets/app_icon.ico --add-data "assets;assets" main.py
+pyinstaller --noconsole --name Will --icon assets/app_icon.ico --add-data "assets;assets" main.py
 ```
 
 ---

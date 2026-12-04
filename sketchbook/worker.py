@@ -40,6 +40,7 @@ class AnalysisWorker(QThread):
                 auto_cross=bool(self.config.prefs.get("auto_cross", True)),
                 self_verify=bool(self.config.prefs.get("self_verify", True)),
                 on_stage=lambda key, message: self._stage(key, message),
+                hint_level=str(self.config.prefs.get("hint_level", "hint") or "hint"),
             )
             result = checker.run(self.capture, self.mode, self.question)
         except NoEngineError as exc:

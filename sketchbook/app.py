@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import time
 from io import BytesIO
 
 from PySide6.QtCore import QPoint
@@ -51,6 +52,7 @@ class AppController:
 
         self._worker: AnalysisWorker | None = None
         self._busy = False
+        self._capture_excluded = False
 
         self._wire()
         self._setup_tray()
@@ -124,6 +126,32 @@ class AppController:
             self.panel.add_system("화면을 찍어 물어보면 바로 분석해 줄게요.")
 
     # --- 창 ------------------------------------------------------------------
+    def _exclude_from_capture(self) -> None:
+        """패널·아이콘이 캡처에 찍히지 않게 한다.
+
+        찍히면 AI가 Will의 이전 답변을 '화면 내용'으로 읽는다. Windows 10 2004 이상은
+        SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)로 숨기지 않고 뺄 수 있고,
+        지원하지 않으면 analyze() 에서 잠깐 숨겼다 찍는 방식으로 대신한다.
+        """
+        if sys.platform != "win32" or self._capture_excluded:
+            return
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            flag = 0x11  # WDA_EXCLUDEFROMCAPTURE
+            ok = True
+            for widget in (self.panel, self.icon):
+                try:
+                    if not user32.SetWindowDisplayAffinity(int(widget.winId()), flag):
+                        ok = False
+                except Exception:
+                    ok = False
+            self._capture_excluded = ok
+            log.info("캡처에서 제외: %s", ok)
+        except Exception:
+            self._capture_excluded = False
+
     def show_panel(self) -> None:
         if self.panel.isVisible():
             self.panel.raise_()
@@ -132,6 +160,7 @@ class AppController:
         self.panel.show_near(self.icon.frameGeometry())
         self.panel.show()
         self.panel.raise_()
+        self._exclude_from_capture()
 
     def hide_panel(self) -> None:
         self.panel.hide()
@@ -198,7 +227,15 @@ class AppController:
         monitor = int(self.config.prefs.get("monitor", 1) or 1)
         max_side = int(self.config.prefs.get("max_image_side", 1560) or 1560)
         quality = int(self.config.prefs.get("jpeg_quality", 85) or 85)
+        hidden = False
         try:
+            if not self._capture_excluded:
+                # 캡처 제외가 안 되는 환경: 찰나에 숨기고 찍는다.
+                hidden = True
+                self.panel.hide()
+                self.icon.hide()
+                self.app.processEvents()
+                time.sleep(0.12)
             capture = capture_screen(monitor=monitor, max_side=max_side, quality=quality)
         except CaptureError as exc:
             self.panel.add_error(str(exc), "다른 앱이 전체 화면을 독점하고 있으면 잠시 후 다시 시도해 주세요.")
@@ -206,6 +243,11 @@ class AppController:
         except Exception as exc:
             self.panel.add_error(f"화면을 찍지 못했습니다: {exc}")
             return
+        finally:
+            if hidden:
+                self.icon.show()
+                self.panel.show()
+                self.panel.raise_()
 
         self.panel.add_user(question or "지금 화면 봐 줘", pil_to_pixmap(capture.image))
         self.panel.start_typing("화면을 읽는 중")
@@ -304,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 
         guard = SingleInstance()
         if not guard.acquire():
-            log.info("이미 실행 중인 Sketchbook 이 있어 새로 띄우지 않습니다")
+            log.info("이미 실행 중인 %s 이 있어 새로 띄우지 않습니다", APP_NAME)
             return 0
     except Exception:  # 잠금 실패로 앱이 못 뜨는 일은 없게
         log.warning("단일 실행 잠금을 건너뜁니다", exc_info=True)

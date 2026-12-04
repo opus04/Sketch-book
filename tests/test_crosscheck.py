@@ -141,3 +141,69 @@ def test_result_badges() -> None:
     assert result.badge == "자체 검증"
     result.cross_verified = True
     assert result.badge == "교차 검증"
+
+
+def test_formal_agree_without_evidence_is_softened() -> None:
+    class SilentAgree(FakeEngine):
+        def generate(self, system: str, prompt: str, capture=None):
+            from sketchbook.engines import EngineReply
+
+            if "검증자" in system:
+                self.calls.append("review")
+                return EngineReply(
+                    text="VERDICT: AGREE\nCONFIDENCE: 97\nFINAL: 그대로 좋아 보여.",
+                    provider=self.provider,
+                    model=self.model,
+                    elapsed=0.01,
+                )
+            return super().generate(system, prompt, capture)
+
+    gemini = FakeEngine("gemini", "Gemini")
+    gpt = SilentAgree("openai", "GPT")
+    result = CrossChecker({"gemini": gemini, "openai": gpt}).run(make_capture(), "game", None)
+    verdict = result.verdicts[0]
+    assert verdict.verdict == "AGREE"
+    assert verdict.confidence == 75  # 근거 없는 동의는 확신도를 낮춰 표시
+    assert "근거" in verdict.notes
+
+
+def test_evidence_label_reflects_verdicts() -> None:
+    gemini = FakeEngine("gemini", "Gemini")
+    gpt = FakeEngine("openai", "GPT")
+    result = CrossChecker({"gemini": gemini, "openai": gpt}).run(make_capture(), "game", None)
+    assert result.evidence_label == "화면 근거 확인됨"
+
+    from sketchbook.prompts import ReviewVerdict
+
+    result.verdicts = [ReviewVerdict("GPT", "m", "DISAGREE", 70, "", "")]
+    assert result.evidence_label == "검증 이견 있음"
+    result.verdicts = [ReviewVerdict("GPT", "m", "PARTIAL", 70, "", "")]
+    assert result.evidence_label == "일부 확인"
+
+
+def test_fallback_prefers_disagree_answer() -> None:
+    class FailingSynthesis(FakeEngine):
+        def generate(self, system: str, prompt: str, capture=None):
+            from sketchbook.engines import EngineError
+
+            if "편집자" in system:
+                raise EngineError("gemini", "합성 실패(테스트)", kind="server")
+            return super().generate(system, prompt, capture)
+
+    class DisagreeingGpt(FakeEngine):
+        def generate(self, system: str, prompt: str, capture=None):
+            from sketchbook.engines import EngineReply
+
+            if "검증자" in system:
+                return EngineReply(
+                    text="VERDICT: DISAGREE\nCONFIDENCE: 64\nNOTES: 체력 30로 보임\nFINAL: 지금은 물러나야 해.",
+                    provider=self.provider,
+                    model=self.model,
+                    elapsed=0.01,
+                )
+            return super().generate(system, prompt, capture)
+
+    checker = CrossChecker({"gemini": FailingSynthesis("gemini", "Gemini"), "openai": DisagreeingGpt("openai", "GPT")})
+    result = checker.run(make_capture(), "game", None)
+    assert result.final == "지금은 물러나야 해."
+    assert any("합성 실패" in w for w in result.warnings)

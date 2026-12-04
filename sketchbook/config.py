@@ -229,7 +229,7 @@ class Config:
             new_text = update_env_text(current, updates)
             if not current.strip():
                 header = (
-                    "# Sketchbook 로컬 설정 — 이 파일은 절대 깃에 올리지 마세요.\n"
+                    "# Will 로컬 설정 — 이 파일은 절대 깃에 올리지 마세요.\n"
                     "# 키는 여기에만 저장되고, 앱은 이 파일을 읽어서 씁니다.\n\n"
                 )
                 new_text = header + new_text

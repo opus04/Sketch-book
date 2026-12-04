@@ -16,6 +16,7 @@ from .. import paths
 from ..config import Config
 from ..prompts import MODES
 from ..theme import ACCENT, BORDER, CHIP_BG, INK_SOFT, SURFACE
+from ..version import APP_NAME
 
 BASE_SIZE = 64
 
@@ -39,7 +40,7 @@ class FloatingIcon(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Sketchbook — 클릭해서 열기 (Ctrl+Shift+A)")
+        self.setToolTip(f"{APP_NAME} — 클릭해서 열기 (Ctrl+Shift+A)")
 
         self._size = int(BASE_SIZE * float(config.prefs.get("ui_scale", 1.0) or 1.0))
         self.resize(self._size, self._size)

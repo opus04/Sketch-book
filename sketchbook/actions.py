@@ -17,6 +17,7 @@ from typing import Callable
 
 from . import paths
 from .markdown_lite import first_sentence, to_plain
+from .version import APP_NAME
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,7 @@ class ActionRouter:
         stamp = time.strftime("%Y-%m-%d %H:%M")
         block = f"## {stamp} — {question}\n\n{text}\n\n"
         self.notes_file.parent.mkdir(parents=True, exist_ok=True)
-        header = "" if self.notes_file.exists() else "# Sketchbook 메모\n\n"
+        header = "" if self.notes_file.exists() else f"# {APP_NAME} 메모\n\n"
         with self.notes_file.open("a", encoding="utf-8") as fh:
             fh.write(header + block)
         return ActionOutcome(True, f"메모에 저장했습니다 ({self.notes_file.name})")

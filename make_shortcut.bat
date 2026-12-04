@@ -2,10 +2,10 @@
 chcp 65001 >nul
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Sketchbook - 바탕화면 아이콘 만들기
+title Will - 바탕화면 아이콘 만들기
 
 echo.
-echo   Sketchbook 바탕화면 아이콘 만들기
+echo   Will 바탕화면 아이콘 만들기
 echo   ---------------------------------------------
 echo.
 

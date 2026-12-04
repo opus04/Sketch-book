@@ -2,10 +2,10 @@
 chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
-title Sketchbook
+title Will
 
 echo.
-echo   Sketchbook - 화면을 함께 보는 AI   (v1.1)
+echo   Will - 화면을 함께 보는 AI   (v1.2)
 echo   ---------------------------------------------
 echo   처음 실행할 때만 이 창에서 설치를 진행합니다.
 echo   설치가 끝나면 창은 닫히고, 화면 가장자리에 작은 로봇 아이콘만 남습니다.
@@ -101,13 +101,13 @@ if /i "%~1"=="--console" goto :run_console
 if /i "%~1"=="-c" goto :run_console
 
 if not exist "%VENV_PYW%" (
-  echo   [3/3] Sketchbook 실행! (콘솔 유지 모드)
+  echo   [3/3] Will 실행! (콘솔 유지 모드)
   "%VENV_PY%" -m sketchbook
   if errorlevel 1 goto :fail
   exit /b 0
 )
 
-echo   [3/3] Sketchbook 실행! 이 창은 잠시 뒤 저절로 닫힙니다.
+echo   [3/3] Will 실행! 이 창은 잠시 뒤 저절로 닫힙니다.
 echo         화면 가장자리에 작은 로봇 아이콘이 생기면 준비 끝입니다.
 echo         다음부터는 바탕화면 아이콘으로 바로 열 수 있어요.
 echo         (바탕화면 아이콘 만들기: make_shortcut.bat 을 한 번 실행)
@@ -129,7 +129,7 @@ if errorlevel 1 (
 exit /b 0
 
 :run_console
-echo   [3/3] Sketchbook 실행! (콘솔 유지 · --console)
+echo   [3/3] Will 실행! (콘솔 유지 · --console)
 echo         * 이 창을 닫으면 앱도 함께 종료됩니다.
 echo         * 화면 오른쪽 아래 작은 로봇 아이콘을 누르거나 Ctrl+Shift+A 를 누르세요.
 echo.

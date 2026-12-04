@@ -18,7 +18,6 @@ from .capture import Capture
 from .engines import BaseEngine, EngineError
 from .prompts import (
     ReviewVerdict,
-    SYSTEM_PROMPTS,
     build_analysis_prompt,
     build_self_review_prompt,
     build_review_prompt,
@@ -26,6 +25,7 @@ from .prompts import (
     clean_answer,
     mode_of,
     parse_review,
+    system_prompt,
 )
 import re
 
@@ -62,6 +62,21 @@ class AnalysisResult:
         return "1차 분석"
 
     @property
+    def evidence_label(self) -> str:
+        """숫자 대신 보여 주는 검증 상태(사용자가 바로 이해하는 말)."""
+        if self.cross_verified and self.verdicts:
+            if any(v.verdict == "DISAGREE" for v in self.verdicts):
+                return "검증 이견 있음"
+            if any(v.verdict == "PARTIAL" for v in self.verdicts):
+                return "일부 확인"
+            if all(v.confidence < 60 for v in self.verdicts):
+                return "확인 어려움"
+            return "화면 근거 확인됨"
+        if self.self_reviewed:
+            return "자체 검증"
+        return ""
+
+    @property
     def engine_label(self) -> str:
         return " · ".join(self.engines) if self.engines else ""
 
@@ -88,11 +103,13 @@ class CrossChecker:
         auto_cross: bool = True,
         self_verify: bool = True,
         on_stage=None,
+        hint_level: str = "hint",
     ) -> None:
         self.engines = engines
         self.auto_cross = auto_cross
         self.self_verify = self_verify
         self._on_stage = on_stage
+        self.hint_level = hint_level or "hint"
 
     # --- 진행 알림 ------------------------------------------------------------
     def _stage(self, key: str, message: str) -> None:
@@ -103,7 +120,13 @@ class CrossChecker:
                 pass
 
     # --- 메인 ----------------------------------------------------------------
-    def run(self, capture: Capture, mode: str, question: str | None = None) -> AnalysisResult:
+    def run(
+        self,
+        capture: Capture,
+        mode: str,
+        question: str | None = None,
+        hint_level: str | None = None,
+    ) -> AnalysisResult:
         if not self.engines:
             raise NoEngineError("AI 엔진 키가 없습니다. 설정에서 Gemini 무료 키를 먼저 넣어 주세요.")
 
@@ -112,7 +135,7 @@ class CrossChecker:
         mode_obj = mode_of(mode)
         question = (question or "").strip()
         screen_meta = _screen_meta(capture)
-        system = SYSTEM_PROMPTS[mode_obj.id]
+        system = system_prompt(mode_obj.id, hint_level or self.hint_level)
         prompt = build_analysis_prompt(mode_obj.id, question, screen_meta)
 
         self._stage("analyze", f"{primary.label}가 화면을 읽는 중")
@@ -132,14 +155,16 @@ class CrossChecker:
         if self.auto_cross:
             others = [(pid, eng) for pid, eng in self.engines.items() if pid != primary_id]
             for _, engine in others:
-                self._stage("review", f"{engine.label}가 1차 분석을 검토하는 중")
+                self._stage("review", f"{engine.label}가 원본 화면과 대조하는 중")
                 try:
                     reply = engine.generate(
-                        "너는 다른 AI의 분석을 검증하는 검증자다. 화면 근거만 사용한다.",
+                        "너는 다른 AI의 분석을 검증하는 검증자다. 1차 분석의 결론을 미리 믿지 않고 "
+                        "원본 화면부터 다시 확인해 주장마다 근거를 대조한다.",
                         build_review_prompt(mode_obj.id, question, draft, f"{engine.label} 검증자"),
                         capture,
                     )
                     verdict = parse_review(reply.text, engine.label, engine.model)
+                    self._soften_formal_agree(verdict)
                     if verdict.ok or verdict.notes:
                         verdicts.append(verdict)
                         result.engines.append(engine.label)
@@ -169,13 +194,12 @@ class CrossChecker:
                 result.warnings.append(f"합성 실패: {exc}")
 
             if not result.final:
-                best = max(verdicts, key=lambda v: (v.ok, v.confidence))
-                result.final = best.answer or draft
+                result.final = self._fallback_answer(verdicts, draft)
             result.cross_verified = True
             result.verdicts = verdicts
 
         elif self.auto_cross and len(self.engines) > 1:
-            result.warnings.append("다른 엔진의 검증에 모두 실패해 1차 분석만 표시합니다.")
+            result.warnings.append("다른 엔진 검증이 모두 실패해 1차 분석을 자체 검증으로 다시 봅니다.")
 
         if not result.final and self.self_verify:
             self._stage("self", "한 번 더 스스로 검토하는 중")
@@ -200,6 +224,31 @@ class CrossChecker:
         result.elapsed = time.time() - started
         self._stage("done", "정리 완료")
         return result
+
+    @staticmethod
+    def _soften_formal_agree(verdict: ReviewVerdict) -> ReviewVerdict:
+        """화면 근거 없이 '동의'만 한 판정은 확신도를 낮춰 표시한다.
+
+        검증 모델이 실제로 대조하지 않고 AGREE 만 내놓는 경우를 걸러 내는 최소한의 장치다.
+        """
+        if verdict.verdict == "AGREE" and not verdict.notes.strip():
+            verdict.confidence = min(verdict.confidence, 75)
+            verdict.notes = "화면 근거를 적지 않은 동의(확신도 낮춤)"
+        return verdict
+
+    @staticmethod
+    def _fallback_answer(verdicts: list[ReviewVerdict], draft: str) -> str:
+        """합성이 실패했을 때 쓸 답을 고른다.
+
+        1차 분석이 틀렸다고 본(DISAGREE) 검증자의 답을 먼저 쓰고, 없으면 확신도가 높은 쪽을 쓴다.
+        """
+        usable = [v for v in verdicts if v.ok]
+        if not usable:
+            return draft
+        disagree = [v for v in usable if v.verdict == "DISAGREE"]
+        if disagree:
+            return max(disagree, key=lambda v: v.confidence).answer
+        return max(usable, key=lambda v: v.confidence).answer
 
     @staticmethod
     def _parse_confidence(text: str, verdicts: list[ReviewVerdict]) -> int:

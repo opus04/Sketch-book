@@ -1,6 +1,6 @@
 ﻿param(
     [string]$AppDir = (Get-Location).Path,
-    [string]$Name = "Sketchbook"
+    [string]$Name = "Will"
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,7 +26,7 @@ $link.WorkingDirectory = $AppDir
 if (Test-Path $icon) {
     $link.IconLocation = "$icon,0"
 }
-$link.Description = "Sketchbook - 화면을 함께 보는 AI"
+$link.Description = "Will - 화면을 함께 보는 AI"
 $link.WindowStyle = 7   # 최소화로 시작(콘솔 없이 아이콘만)
 $link.Save()
 

@@ -20,6 +20,7 @@ from ..config import Config
 from ..crosscheck import AnalysisResult
 from ..prompts import MODES, mode_of
 from ..theme import ACCENT, BORDER, RADIUS_PANEL, base_qss, panel_gradient, soft_shadow
+from ..version import APP_NAME
 from .bubbles import rounded_pixmap
 from .chat import ChatArea
 
@@ -112,7 +113,7 @@ class AnalysisPanel(QWidget):
         title_box = QVBoxLayout()
         title_box.setContentsMargins(0, 0, 0, 0)
         title_box.setSpacing(0)
-        self.title = QLabel("Sketchbook")
+        self.title = QLabel(APP_NAME)
         self.title.setObjectName("Title")
         self.subtitle = QLabel("화면을 함께 보는 AI")
         self.subtitle.setObjectName("Subtitle")
@@ -256,6 +257,9 @@ class AnalysisPanel(QWidget):
         self.send_button.setEnabled(not busy)
         self.input.setEnabled(not busy)
         self.send_button.setText("분석 중…" if busy else "분석")
+        # 분석은 시작할 때의 모드로 돌아가므로, 진행 중에는 모드가 바뀌지 않게 잠근다.
+        for button in self._mode_buttons.values():
+            button.setEnabled(not busy)
 
     def set_factory_stage(self, stage_key: str | None) -> str:
         """분석 단계(analyze/review/merge/self…)에 맞춰 공장 동작을 바꾼다."""

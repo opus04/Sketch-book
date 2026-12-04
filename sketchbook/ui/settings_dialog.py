@@ -28,6 +28,7 @@ from ..config import PROVIDERS, Config, ConfigError
 from ..engines import ENGINE_CLASSES, EngineError
 from ..hotkey import parse_hotkey
 from ..theme import ACCENT_DARK, ERROR_ACCENT, OK_ACCENT, dialog_qss
+from ..version import APP_NAME
 
 
 class ProbeWorker(QThread):
@@ -135,7 +136,7 @@ class SettingsDialog(QDialog):
         self._rows: dict[str, ProviderRow] = {}
         self._probe: ProbeWorker | None = None
 
-        self.setWindowTitle("Sketchbook 설정")
+        self.setWindowTitle(f"{APP_NAME} 설정")
         self.setStyleSheet(dialog_qss())
         self.setMinimumWidth(560)
         icon = QPixmap(str(paths.asset("app_icon.png")))
@@ -255,6 +256,15 @@ class SettingsDialog(QDialog):
         self.hotkey_edit.setPlaceholderText("ctrl+shift+a")
         look_form.addRow("전역 단축키", self.hotkey_edit)
 
+        self.hint_level = QComboBox(look_box)
+        self.hint_level.addItem("힌트만 (스스로 고치기)", "hint")
+        self.hint_level.addItem("수정 방향 + 짧은 예시", "fix")
+        self.hint_level.addItem("전체 코드도 허용", "full")
+        hint_index = self.hint_level.findData(str(self.config.prefs.get("hint_level", "hint")))
+        self.hint_level.setCurrentIndex(max(0, hint_index))
+        self.hint_level.setToolTip("과제 모드에서 AI가 얼마나 자세히 알려 줄지 고릅니다")
+        look_form.addRow("과제 도움 수준", self.hint_level)
+
         self.self_verify = QCheckBox("키가 하나여도 2단계 자체 검증하기", look_box)
         self.self_verify.setChecked(bool(self.config.prefs.get("self_verify", True)))
         look_form.addRow("", self.self_verify)
@@ -313,6 +323,7 @@ class SettingsDialog(QDialog):
             "opacity": round(self.opacity.value() / 100.0, 2),
             "ui_scale": round(self.scale.value() / 100.0, 2),
             "hotkey": self.hotkey_edit.text().strip().lower(),
+            "hint_level": str(self.hint_level.currentData() or "hint"),
             "self_verify": bool(self.self_verify.isChecked()),
             "auto_cross": bool(self.auto_cross.isChecked()),
         }
