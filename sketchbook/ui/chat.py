@@ -103,8 +103,11 @@ class ChatArea(QWidget):
         self.scroll.raise_()
         for bubble in self._bubbles:
             bubble.set_content_width(self._bubble_width(bubble.role))
+            bubble.sync_height()
         if self._typing is not None:
             self._typing.set_content_width(self._bubble_width("ai"))
+            self._typing.sync_height()
+        self._fit_content()
 
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -140,19 +143,31 @@ class ChatArea(QWidget):
         if isinstance(widget, Bubble):
             self._bubbles.append(widget)
             widget.set_content_width(self._bubble_width(widget.role))
+            widget.sync_height()
+        self._fit_content()
         self._scroll_soon()
 
     def _bubble_width(self, role: str) -> int:
+        margins = self._vbox.contentsMargins()
         viewport = max(200, self.scroll.viewport().width() or self.width())
+        available = max(160, viewport - margins.left() - margins.right())
         if role == "user":
-            return int(viewport * 0.80)
-        return max(180, viewport - 2)
+            return int(available * 0.82)
+        return available
 
     def _scroll_soon(self) -> None:
         QTimer.singleShot(0, self._scroll_bottom)
         QTimer.singleShot(60, self._scroll_bottom)
 
+    def _fit_content(self) -> None:
+        """말풍선 높이가 바뀌면 스크롤 영역이 그만큼 늘어나도록 맞춘다."""
+        self._vbox.activate()
+        hint = self._vbox.sizeHint().height()
+        if hint > 0:
+            self._content.setMinimumHeight(hint)
+
     def _scroll_bottom(self) -> None:
+        self._fit_content()
         bar = self.scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
 
@@ -212,9 +227,10 @@ class ChatArea(QWidget):
         confidence = f" · 확신 {result.confidence}%" if result.confidence else ""
         bubble.set_foot(f"{result.engine_label}{confidence} · {result.elapsed:.1f}초 · {stamp}")
         if result.warnings:
-            warn = QLabel(" · ".join(result.warnings)[:160])
+            warn = QLabel(" · ".join(result.warnings)[:200])
             warn.setObjectName("Foot")
             warn.setWordWrap(True)
+            warn.setMaximumWidth(max(180, self._bubble_width("ai") - 30))
             bubble.add_note(warn)
         self._insert(bubble, Qt.AlignmentFlag.AlignLeft)
         return bubble
@@ -252,6 +268,8 @@ class ChatArea(QWidget):
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
+        self._content.setMinimumHeight(0)
+        self._fit_content()
 
     def bubble_count(self) -> int:
         return len(self._bubbles)

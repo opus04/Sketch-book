@@ -104,6 +104,23 @@ def flatten(pixmap: QPixmap, top: str = "#F2EEE7", bottom: str = "#E9E3D8", marg
     return base
 
 
+def greeting_result() -> AnalysisResult:
+    """빈 화면에서 처음 만났을 때의 짧은 인사 말풍선."""
+    return AnalysisResult(
+        mode="game",
+        question="",
+        final=(
+            "화면을 찍어서 물어보면 바로 분석해 줄게.\n"
+            "- **게임**: 지금 상황에서 뭘 할지\n"
+            "- **과제**: 오류·요약·풀이 힌트\n"
+            "아래에 질문을 적고 분석을 누르면 돼."
+        ),
+        engines=["Gemini"],
+        elapsed=0.9,
+        confidence=0,
+    )
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     app = QApplication([])
@@ -122,10 +139,8 @@ def main() -> int:
     panel.chat.add_system("Sketchbook 1.0.0")
     panel.add_user("이 상황에서 뭐 해야 해?", pil_to_pixmap(fake_game_screen()))
     panel.add_result(sample_result())
-    panel.chat._backdrop.scene.t = 3.2  # noqa: SLF001 - 스크린샷용 고정 프레임
-    panel.chat._backdrop.intensity = 1.0  # noqa: SLF001
-    panel.chat._busy = True  # noqa: SLF001
-    panel.chat._backdrop.update()
+    app.processEvents()
+    panel.chat._scroll_bottom()  # noqa: SLF001 - 마지막 말풍선이 보이게
     panel.repaint()
     app.processEvents()
     flatten(panel.grab()).save(str(OUT / "panel.png"))
@@ -141,6 +156,8 @@ def main() -> int:
     panel2.chat._backdrop.scene.t = 6.4  # noqa: SLF001
     panel2.chat._backdrop.intensity = 1.0  # noqa: SLF001
     panel2.chat._backdrop.update()
+    app.processEvents()
+    panel2.chat._scroll_bottom()  # noqa: SLF001
     panel2.repaint()
     app.processEvents()
     flatten(panel2.grab()).save(str(OUT / "panel_working.png"))

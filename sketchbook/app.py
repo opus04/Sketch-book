@@ -257,11 +257,14 @@ class AppController:
         return box.exec() == QMessageBox.StandardButton.Yes
 
     # --- 종료 ----------------------------------------------------------------
-    def quit(self) -> None:
+    def stop_hotkey(self) -> None:
         try:
             self.hotkey.stop()
         except Exception:
             pass
+
+    def quit(self) -> None:
+        self.stop_hotkey()
         if self.tray is not None:
             self.tray.hide()
         self.icon.hide()
@@ -295,5 +298,5 @@ def main(argv: list[str] | None = None) -> int:
 
     controller = AppController(app)
     controller.start()
-    app.aboutToQuit.connect(controller.hotkey.stop)
+    app.aboutToQuit.connect(controller.stop_hotkey)
     return app.exec()

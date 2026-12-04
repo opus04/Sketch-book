@@ -119,7 +119,7 @@ class ProviderRow(QGroupBox):
     def values(self) -> tuple[str, str]:
         return self.key_edit.text().strip(), self.model_edit.text().strip()
 
-    def set_status(self, text: str, ok: bool, masked_length: int = 0) -> None:
+    def set_status(self, text: str, ok: bool) -> None:
         color = "#5C8A5C" if ok else "#C2704F"
         self.status.setText(f'<span style="color:{color};">{text}</span>')
 

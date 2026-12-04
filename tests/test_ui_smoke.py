@@ -242,3 +242,67 @@ def test_result_bubble_has_actions_and_badges() -> None:
     assert "교차 검증" in badges
     assert any("확신" in text for text in badges)
     assert any("Gemini" in text for text in badges)
+
+
+def test_analysis_worker_end_to_end_with_fake_engines() -> None:
+    """캡처 객체 → 워커 스레드 → 교차 검증 → 결과 시그널까지 한 번에."""
+    if not HAS_QT:
+        return
+    from unittest import mock
+
+    _app()
+    import test_crosscheck as tc  # tests 폴더가 sys.path 에 있다 (run_all.py)
+
+    import sketchbook.worker as worker_module
+    from sketchbook.worker import AnalysisWorker
+
+    cfg = _config()
+    cfg.save(keys={"gemini": "g", "openai": "o"}, prefs={"auto_cross": True, "self_verify": True})
+    engines = {"gemini": tc.FakeEngine("gemini", "Gemini"), "openai": tc.FakeEngine("openai", "GPT")}
+
+    stages: list[str] = []
+    results: list = []
+    errors: list = []
+    with mock.patch.object(worker_module, "build_engines", return_value=engines):
+        worker = AnalysisWorker(cfg, tc.make_capture(), "game", "이 상황 뭐 해?")
+        worker.stage.connect(stages.append)
+        worker.succeeded.connect(results.append)
+        worker.failed.connect(lambda msg, hint: errors.append((msg, hint)))
+        worker.start()
+        assert worker.wait(8000)
+        _app().processEvents()
+
+    assert not errors, errors
+    assert results and results[0].cross_verified is True
+    assert results[0].final
+    assert stages  # 진행 단계가 UI 로 전달됨
+
+
+def test_analysis_worker_reports_engine_failure() -> None:
+    if not HAS_QT:
+        return
+    from unittest import mock
+
+    _app()
+    import test_crosscheck as tc
+
+    import sketchbook.worker as worker_module
+    from sketchbook.engines import EngineError
+    from sketchbook.worker import AnalysisWorker
+
+    class BrokenEngine(tc.FakeEngine):
+        def generate(self, system, prompt, capture=None):
+            raise EngineError("gemini", "Gemini 사용 한도를 넘었습니다. (429)", status=429, kind="quota")
+
+    cfg = _config()
+    cfg.save(keys={"gemini": "g"})
+    errors: list = []
+    with mock.patch.object(worker_module, "build_engines", return_value={"gemini": BrokenEngine("gemini", "Gemini")}):
+        worker = AnalysisWorker(cfg, tc.make_capture(), "study", "")
+        worker.failed.connect(lambda msg, hint: errors.append((msg, hint)))
+        worker.start()
+        assert worker.wait(8000)
+        _app().processEvents()
+
+    assert errors and "한도" in errors[0][0]
+    assert "다른 엔진" in errors[0][1]  # 사용자 안내 문구

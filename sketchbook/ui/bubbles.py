@@ -229,6 +229,37 @@ class Bubble(QFrame):
         self.body.set_max_width(self._body_width - 26)
         if self.foot.isVisible():
             self.foot.setMaximumWidth(self._body_width - 26)
+        self.sync_height()
+
+    def sync_height(self) -> None:
+        """자식들의 실제 높이로 말풍선 높이를 확정한다.
+
+        QLabel/QTextBrowser 처럼 내용에 따라 높이가 달라지는 위젯은
+        부모 레이아웃이 늦게 갱신되어 글자와 칩이 겹치기 때문에,
+        내용이 바뀔 때마다(그리고 폭이 바뀔 때마다) 직접 계산해 고정한다.
+        """
+        margins = self._layout.contentsMargins()
+        spacing = self._layout.spacing()
+        parts: list[int] = []
+        if self.header.count():
+            parts.append(max(self.header.sizeHint().height(), 1))
+        if not self.thumb.isHidden():
+            parts.append(self.thumb.height())
+        if not self.body.isHidden() and self.body.width() > 0:
+            parts.append(self.body.height())
+        for index in range(self.extra.count()):
+            item = self.extra.itemAt(index)
+            if item.layout() is not None:
+                parts.append(max(item.layout().sizeHint().height(), 1))
+            elif item.widget() is not None and not item.widget().isHidden():
+                parts.append(max(item.widget().sizeHint().height(), 1))
+        if not self.foot.isHidden():
+            parts.append(max(self.foot.sizeHint().height(), 1))
+        if not parts:
+            return
+        total = margins.top() + margins.bottom() + sum(parts) + spacing * (len(parts) - 1)
+        self.setMinimumHeight(total)
+        self.setMaximumHeight(total)
 
     def set_header(self, *widgets: QWidget) -> None:
         while self.header.count():
@@ -249,6 +280,7 @@ class Bubble(QFrame):
 
     def set_text(self, markdown_text: str) -> None:
         self.body.set_rich_text(to_html(markdown_text))
+        self.sync_height()
 
     def add_row(self, widgets: list[QWidget]) -> None:
         row = QHBoxLayout()
@@ -258,14 +290,17 @@ class Bubble(QFrame):
             row.addWidget(widget)
         row.addStretch(1)
         self.extra.addLayout(row)
+        self.sync_height()
 
     def add_note(self, widget: QWidget) -> None:
         self.extra.addWidget(widget)
+        self.sync_height()
 
     def set_foot(self, text: str) -> None:
         self.foot.setText(text)
         self.foot.setMaximumWidth(max(160, self._body_width - 26))
         self.foot.show()
+        self.sync_height()
 
 
 def badge(text: str, blue: bool = False) -> QLabel:
@@ -292,6 +327,8 @@ class TypingBubble(Bubble):
         self.stage.setObjectName("Stage")
         self.stage.setWordWrap(True)
         self.stage.setMaximumWidth(max(160, body_width - 70))
+        self.stage.setMinimumWidth(min(210, max(140, body_width - 90)))
+        self.setMinimumWidth(min(250, max(170, body_width - 120)))
         self.dots = DotsWidget(self)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
@@ -301,6 +338,7 @@ class TypingBubble(Bubble):
         self.body.hide()
         self.extra.addLayout(row)
         self.dots.start()
+        self.sync_height()
 
     def set_stage(self, text: str) -> None:
         self.stage.setText(text)
@@ -321,4 +359,5 @@ class SystemNote(QWidget):
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setStyleSheet("color: #A79A8A; font-size: 10px;")
+        label.setMaximumWidth(330)
         layout.addWidget(label)
